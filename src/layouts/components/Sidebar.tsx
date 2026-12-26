@@ -9,16 +9,14 @@ import { useUi } from '../../store/uiStore';
 import type { Role } from '../../types/common.types';
 import {
   BarChartIcon,
-  BelgiumFlagIcon,
   BellIcon,
-  BrusselsSkyline,
   BuildingIcon,
   CarIcon,
   CheckCircleIcon,
-  ChevronDownIcon,
   ClockIcon,
   FileTextIcon,
   FleetOpsLogo,
+  BrusselsSkyline,
   HomeIcon,
   MapPinIcon,
   SettingsIcon,
@@ -169,18 +167,7 @@ export function Sidebar({
         </nav>
       </div>
 
-      <div className="mt-6 space-y-3 border-t border-white/10 pt-4">
-        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0E2D1F] px-3 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <BelgiumFlagIcon className="h-4 w-6 rounded-[2px]" />
-            <div className="leading-tight">
-              <div className="text-xs font-semibold text-white">Belgium</div>
-              <div className="text-[11px] text-emerald-200/60">Europe/Brussels</div>
-            </div>
-          </div>
-          <ChevronDownIcon className="h-4 w-4 text-emerald-200/60" />
-        </div>
-
+      <div className="mt-6 border-t border-white/10 pt-4">
         <div className="pt-1">
           <BrusselsSkyline />
           <p className="mt-1 text-center text-[11px] leading-snug text-emerald-100/60">

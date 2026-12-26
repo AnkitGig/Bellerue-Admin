@@ -495,7 +495,7 @@ export function OperatorsList() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Add New Operator</h2>
-                <p className="text-xs text-slate-500">Register a transportation company on FleetOps Belgium.</p>
+                <p className="text-xs text-slate-500">Register a transportation company on Bellerue Belgium.</p>
               </div>
               <button
                 type="button"

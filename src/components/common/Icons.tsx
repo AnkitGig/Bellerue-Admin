@@ -158,23 +158,14 @@ export function BelgiumFlagIcon({ className = 'h-3.5 w-5 rounded-[2px]' }: { cla
 export function FleetOpsLogo() {
   return (
     <div className="flex flex-col">
-      <div className="flex items-center gap-2">
-        <svg viewBox="0 0 44 20" className="h-6 w-11 text-white" fill="none" aria-hidden="true">
-          <path
-            d="M3 13.5C8 8.5 15 5 24 5c5.5 0 9.5 1.8 14.5 5.5 1.2.9 2.5 2 2.5 3.5H3Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M12 10.5h15.5" stroke="#A6E234" strokeWidth="1.8" strokeLinecap="round" />
-          <circle cx="11.5" cy="15" r="2.2" fill="#A6E234" />
-          <circle cx="32.5" cy="15" r="2.2" fill="#A6E234" />
+      <span className="inline-flex items-center gap-2 font-heading text-lg font-bold tracking-tight text-white">
+        <svg viewBox="0 0 248 282" aria-hidden="true" className="h-7 w-auto" fill="currentColor">
+          <path d="M73.94,263L74.17,262.25L91,247.48L171.33,179.25L172.34,176.5C175.97,166.59 150.75,147.2 142,146.8L117.75,145.71L54.57,145.25L54.36,144.75L55.19,143L77,124.11L145.55,65.5L147.04,62.5C149.63,57.29 136.61,49.29 132.75,49.17L98.5,48.07L24.75,47.57L22.5,45.76L21.67,44.5L21.49,19.25L22.5,17.07L23.6,16.25L56,15.68L137.75,16.36L160.5,17.71C193.55,19.66 203.74,66.99 189.58,90.25C179.45,106.89 168.79,104.3 160.4,112.75C160.44,114.01 173.79,115.39 175.5,115.86C177.63,116.45 179.55,117.36 181.75,117.86C192.52,120.31 203.59,128.88 211.04,136.75C253.23,181.31 223.89,261.12 168.25,263.4L146.25,264.3L74.5,264L73.94,263Z" />
+          <path d="M22.75,261.83L21.97,261.25L21.23,238.75L21.76,173.75C21.79,169.89 29.63,162.31 33.47,162.25L67.5,161.68L139.5,162.17L139.81,162.75L139.78,163.5L121,180.08L23.75,261.8L22.75,261.83Z" />
+          <path d="M22.5,126.93L22.25,126.68L21.68,104.75L22.14,66L22.36,65.75L59,65.23L92.84,65.75L93.75,66.61L93.77,67.25L23.5,126.86L22.5,126.93Z" />
         </svg>
-        <span className="text-xl font-bold tracking-tight text-white">
-          Fleet<span className="text-[#A6E234]">Ops</span>
-        </span>
-      </div>
+        Bellerue
+      </span>
       <span className="mt-0.5 text-[11px] font-medium tracking-wide text-emerald-100/70">
         Belgium Fleet Platform
       </span>
