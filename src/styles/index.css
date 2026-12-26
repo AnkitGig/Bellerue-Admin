@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-40;
+  }
+  .btn-lime {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#A6E234] px-3.5 py-1.5 text-xs font-semibold text-[#133A28] shadow-sm transition hover:bg-[#95D622] disabled:opacity-40;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#133A28] focus:outline-none focus:ring-2 focus:ring-[#133A28]/10;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)];
+  }
+}
