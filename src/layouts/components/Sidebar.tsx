@@ -59,7 +59,7 @@ export function Sidebar({
     { to: paths.admin.dashboard, label: t('nav.dashboard'), icon: <HomeIcon className="h-4 w-4" />, matchExact: true },
     { to: paths.admin.operators, label: t('nav.operators'), icon: <UsersIcon className="h-4 w-4" />, matchExact: true },
     {
-      to: `${paths.admin.operators}?status=PENDING`,
+      to: paths.admin.operatorRequests,
       label: 'Operator Requests',
       icon: <ClockIcon className="h-4 w-4" />,
       badge: pendingOperators,

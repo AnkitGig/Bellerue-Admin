@@ -6,6 +6,7 @@ import { paths } from './paths';
 import { LoginPage } from '../../modules/auth/pages/LoginPage';
 import { AdminDashboard } from '../../modules/super-admin/dashboard/pages/AdminDashboard';
 import { OperatorsList } from '../../modules/super-admin/operators/pages/OperatorsList';
+import { OperatorRequests } from '../../modules/super-admin/operators/pages/OperatorRequests';
 import { VehiclesList } from '../../modules/super-admin/vehicles/pages/VehiclesList';
 import { OperatorDashboard } from '../../modules/operator/dashboard/pages/OperatorDashboard';
 import { MyDrivers } from '../../modules/operator/drivers/pages/MyDrivers';
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
   { element: <ProtectedRoute role="SUPER_ADMIN" />, children: [
     { path: paths.admin.dashboard, element: <AdminDashboard /> },
     { path: paths.admin.operators, element: <OperatorsList /> },
+    { path: paths.admin.operatorRequests, element: <OperatorRequests /> },
     { path: paths.admin.trips, element: <TripsList /> },
     { path: paths.admin.revenue, element: <RevenueDashboard /> },
     { path: '/admin/operators/:id', element: <OperatorDetails /> },

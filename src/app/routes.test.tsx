@@ -11,7 +11,7 @@ const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 afterEach(() => { cleanup(); errors.mockClear(); });
 
 const routes = {
-  'admin@demo.be': ['dashboard', 'operators', 'operators/OP-003', 'vehicles', 'vehicles/V2', 'drivers', 'drivers/D1', 'trips', 'trips/T1', 'revenue', 'revenue/OP-001', 'reports', 'notifications', 'settings'].map((p) => `/admin/${p}`),
+  'admin@demo.be': ['dashboard', 'operators', 'operator-requests', 'operators/OP-003', 'vehicles', 'vehicles/V2', 'drivers', 'drivers/D1', 'trips', 'trips/T1', 'revenue', 'revenue/OP-001', 'reports', 'notifications', 'settings'].map((p) => `/admin/${p}`),
   'brussels@demo.be': ['dashboard', 'company', 'vehicles', 'vehicles/add', 'vehicles/V1/edit', 'driver-requests', 'driver-requests/M3', 'drivers', 'drivers/D1', 'assignments', 'trips', 'trips/T1', 'earnings', 'reports', 'notifications', 'settings'].map((p) => `/operator/${p}`),
 };
 
