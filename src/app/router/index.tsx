@@ -8,6 +8,8 @@ import { AdminDashboard } from '../../modules/super-admin/dashboard/pages/AdminD
 import { OperatorsList } from '../../modules/super-admin/operators/pages/OperatorsList';
 import { OperatorRequests } from '../../modules/super-admin/operators/pages/OperatorRequests';
 import { VehiclesList } from '../../modules/super-admin/vehicles/pages/VehiclesList';
+import { OperatorVehicles } from '../../modules/operator/vehicles/pages/OperatorVehicles';
+import { OperatorVehicleDetails } from '../../modules/operator/vehicles/pages/OperatorVehicleDetails';
 import { OperatorDashboard } from '../../modules/operator/dashboard/pages/OperatorDashboard';
 import { MyDrivers } from '../../modules/operator/drivers/pages/MyDrivers';
 import { AddVehicle } from '../../modules/operator/vehicles/pages/AddVehicle';
@@ -54,8 +56,9 @@ export const router = createBrowserRouter([
   ] },
   { element: <ProtectedRoute role="OPERATOR" />, children: [
     { path: paths.operator.dashboard, element: <OperatorDashboard /> },
-    { path: paths.operator.vehicles, element: <VehiclesList /> },
+    { path: paths.operator.vehicles, element: <OperatorVehicles /> },
     { path: '/operator/vehicles/add', element: <AddVehicle /> },
+    { path: '/operator/vehicles/:id', element: <OperatorVehicleDetails /> },
     { path: '/operator/vehicles/:id/edit', element: <EditVehicle /> },
     { path: paths.operator.assignments, element: <VehicleAssignments /> },
     { path: paths.operator.trips, element: <MyTrips /> },
