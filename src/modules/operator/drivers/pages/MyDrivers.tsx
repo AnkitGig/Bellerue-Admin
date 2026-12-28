@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
 import { SearchIcon } from '../../../../components/common/Icons';
+import { Pagination } from '../../../../components/data-table/Pagination';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import { useData } from '../../../../store';
 import { useAuth } from '../../../../store/authStore';
@@ -36,7 +37,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
   const [page, setPage] = useState(1);
   const [reasonModal, setReasonModal] = useState<{ membership: Membership; status: Status; title: string } | null>(null);
   const [reasonText, setReasonText] = useState('');
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   // Only this operator's memberships and trips are read.
   const operatorMemberships = useMemo(
@@ -326,29 +327,15 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-          <span>
-            Page {safePage} / {totalPages}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+        <div className="mt-2">
+          <Pagination
+            page={safePage}
+            pageSize={pageSize}
+            total={rows.length}
+            label={requests ? 'requests' : 'drivers'}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   SearchIcon,
 } from '../../../../components/common/Icons';
+import { Pagination } from '../../../../components/data-table/Pagination';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import { useData } from '../../../../store';
 import { useAuth } from '../../../../store/authStore';
@@ -353,54 +354,14 @@ export function OperatorVehicles() {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <span>
-            Showing {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1} to{' '}
-            {Math.min(safePage * pageSize, filtered.length)} of {filtered.length} vehicles
-          </span>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPage(p)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-semibold transition ${
-                    p === safePage
-                      ? 'bg-[#133A28] text-white'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-              >
-                ›
-              </button>
-            </div>
-
-            <select
-              aria-label="Rows per page"
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              className="h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none"
-            >
-              <option value={10}>10 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
-            </select>
-          </div>
-        </div>
+        <Pagination
+          page={safePage}
+          pageSize={pageSize}
+          total={filtered.length}
+          label="vehicles"
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

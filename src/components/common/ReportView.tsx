@@ -9,6 +9,7 @@ import {
   SearchIcon,
   UsersIcon,
 } from '../common/Icons';
+import { Pagination } from '../data-table/Pagination';
 import { useData } from '../../store';
 import { beDate } from '../../utils/date';
 import { summarise } from '../../utils/revenue';
@@ -46,7 +47,7 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
   const [format, setFormat] = useState<'CSV' | 'PDF'>('CSV');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const pageSize = 4;
+  const [pageSize, setPageSize] = useState(10);
 
   const [history, setHistory] = useState<ReportHistoryItem[]>([
     {
@@ -382,44 +383,14 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-          <span>
-            Showing {filteredHistory.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
-            {Math.min(safePage * pageSize, filteredHistory.length)} of {filteredHistory.length} reports
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            >
-              ‹
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPage(p)}
-                className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-semibold ${
-                  p === safePage
-                    ? 'bg-[#133A28] text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            >
-              ›
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={safePage}
+          pageSize={pageSize}
+          total={filteredHistory.length}
+          label="reports"
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

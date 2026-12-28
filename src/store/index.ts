@@ -20,6 +20,7 @@ type Data = typeof initial & {
   assign: (a: Omit<Assignment, 'id'>) => string;
   deleteVehicle: (id: string, operatorId: string) => string;
   endAssignment: (id: string) => void;
+  cancelAssignment: (id: string) => void;
 };
 // Actions return an error message, or '' on success.
 export const useData = create<Data>((set, get) => ({
@@ -78,4 +79,5 @@ export const useData = create<Data>((set, get) => ({
     return '';
   },
   endAssignment: (id) => set((s) => ({ assignments: s.assignments.map((a) => (a.id === id ? { ...a, end: today() } : a)) })),
+  cancelAssignment: (id) => set((s) => ({ assignments: s.assignments.filter((a) => a.id !== id) })),
 }));
