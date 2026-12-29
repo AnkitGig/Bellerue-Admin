@@ -16,6 +16,10 @@ export const endpoints = {
     operatorStatus: (id: string) => `/admin/operators/${id}/status`,
     drivers: '/admin/drivers',
     driverById: (id: string) => `/admin/drivers/${id}`,
+    vehicles: '/admin/vehicles',
+    vehicleById: (id: string) => `/admin/vehicles/${id}`,
+    vehicleStatus: (id: string) => `/admin/vehicles/${id}/status`,
+    documentStatus: (id: string) => `/admin/documents/${id}/status`,
   },
   operator: {
     company: '/operator/company',

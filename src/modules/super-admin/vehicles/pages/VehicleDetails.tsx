@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
 import {
   BuildingIcon,
@@ -12,12 +13,18 @@ import {
   UsersIcon,
 } from '../../../../components/common/Icons';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
 import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { beDate } from '../../../../utils/date';
-import { OperatorDocuments } from '../../operators/components/OperatorDocuments';
-import { vehicleService } from '../services/vehicleService';
+import { api } from '../../../../services/api/axiosInstance';
+import { endpoints } from '../../../../services/api/apiEndpoints';
+import { vehicleService, type ApiVehicle } from '../services/vehicleService';
+
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/api\/v1\/?$/, '');
+const docHref = (url?: string | null) => {
+  if (!url) return '';
+  return /^https?:\/\//i.test(url) ? url : `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 type VehicleTab = 'overview' | 'documents' | 'assignments' | 'trips' | 'activity';
 
@@ -38,51 +45,79 @@ function initials(name: string) {
 
 export function VehicleDetails() {
   const { id } = useParams();
-  const { vehicles, operators, documents, assignments, drivers, trips } = useData();
   const [activeTab, setActiveTab] = useState<VehicleTab>('overview');
   const [reasonModal, setReasonModal] = useState<{ status: Status; title: string; placeholder: string } | null>(null);
   const [reasonText, setReasonText] = useState('');
+  const [v, setV] = useState<ApiVehicle | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const v = vehicles.find((x) => x.id === id);
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    vehicleService
+      .getVehicleById(id)
+      .then((data) => {
+        if (active) setV(data);
+      })
+      .catch(() => {
+        if (active) {
+          setLoadError('Vehicle not found.');
+          setV(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
-  const operator = useMemo(
-    () => (v ? operators.find((o) => o.id === v.operatorId) : undefined),
-    [operators, v]
-  );
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Loading vehicle details...
+      </div>
+    );
+  }
 
-  const vehicleDocs = useMemo(
-    () => (v ? documents.filter((d) => d.operatorId === v.operatorId && d.vehicleId === v.id) : []),
-    [documents, v]
-  );
+  if (loadError || !v) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+        <p className="text-sm font-medium text-rose-600">{loadError || 'Vehicle not found.'}</p>
+        <Link
+          to={paths.admin.vehicles}
+          className="mt-4 inline-flex items-center rounded-xl bg-[#133A28] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0f2f20]"
+        >
+          ← Back to Vehicles
+        </Link>
+      </div>
+    );
+  }
 
-  const vehicleAssignments = useMemo(
-    () => (v ? assignments.filter((a) => a.vehicleId === v.id) : []),
-    [assignments, v]
-  );
-
-  const vehicleTrips = useMemo(
-    () => (v ? trips.filter((t) => t.vehicleId === v.id) : []),
-    [trips, v]
-  );
-
-  if (!v) return <Navigate to={paths.admin.vehicles} replace />;
-
+  const operator = v.operator;
+  const vehicleDocs = v.documents ?? [];
+  const vehicleAssignments = v.assignments ?? [];
+  const vehicleTrips = v.trips ?? [];
   const { brand, model } = splitBrandModel(v.model);
 
   const activityItems = [
-    ...vehicleAssignments.slice(0, 2).map((a) => {
-      const driverName = drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId;
-      return {
-        time: `${beDate(a.start)} 09:00`,
-        text: `Assigned to driver ${driverName}`,
-      };
-    }),
+    ...vehicleAssignments.slice(0, 2).map((a) => ({
+      time: a.start ? beDate(String(a.start).slice(0, 10)) : '—',
+      text: `Assigned to driver ${a.driverId}`,
+    })),
     ...vehicleDocs.slice(0, 2).map((d) => ({
-      time: `${beDate(d.uploaded)} 11:15`,
+      time: d.uploadedAt ? beDate(String(d.uploadedAt).slice(0, 10)) : '—',
       text: `${d.type} (${d.name}) uploaded — ${d.status}`,
     })),
     {
-      time: '10/01/2026 10:00',
+      time: '—',
       text: `Vehicle ${v.plate} registered by ${operator?.name ?? v.operatorId}`,
     },
   ];
@@ -92,15 +127,44 @@ export function VehicleDetails() {
     setReasonText('');
   };
 
-  const submitReason = () => {
+  const updateStatus = async (status: Status, reason?: string) => {
+    try {
+      const updated = await vehicleService.updateVehicleStatus(v.id, status, reason);
+      setV((prev) => (prev ? { ...prev, status: updated.status, reason: updated.reason } : prev));
+      toast.success(`Vehicle marked as ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update vehicle status.');
+    }
+  };
+
+  const submitReason = async () => {
     if (!reasonModal) return;
     const fallback =
       reasonModal.status === 'REJECTED'
         ? 'Vehicle did not pass verification.'
         : 'Additional or updated vehicle documents requested.';
-    vehicleService.setStatus(v.id, reasonModal.status, reasonText.trim() || fallback);
+    await updateStatus(reasonModal.status, reasonText.trim() || fallback);
     setReasonModal(null);
     setReasonText('');
+  };
+
+  const updateDocStatus = async (docId: string, status: Status, reason?: string) => {
+    try {
+      await api.patch(endpoints.admin.documentStatus(docId), { status, reason });
+      setV((prev) =>
+        prev
+          ? {
+              ...prev,
+              documents: (prev.documents ?? []).map((d) =>
+                d.id === docId ? { ...d, status, reason: reason ?? d.reason } : d
+              ),
+            }
+          : prev
+      );
+      toast.success(`Document marked as ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update document status.');
+    }
   };
 
   const tabs: { key: VehicleTab; label: string; badge?: number; icon: JSX.Element }[] = [
@@ -145,7 +209,7 @@ export function VehicleDetails() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => vehicleService.setStatus(v.id, 'APPROVED')}
+            onClick={() => void updateStatus('APPROVED')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#EEF7F1] px-3.5 py-2 text-xs font-semibold text-[#15803D] transition hover:bg-emerald-100"
           >
             ✓ Approve Vehicle
@@ -356,16 +420,22 @@ export function VehicleDetails() {
                             View File
                           </button>
                         </td>
-                        <td className="py-3 text-slate-600">{beDate(doc.uploaded)}</td>
-                        <td className="py-3 text-slate-600">{doc.expiry ? beDate(doc.expiry) : '-'}</td>
+                        <td className="py-3 text-slate-600">
+                          {doc.uploadedAt ? beDate(String(doc.uploadedAt).slice(0, 10)) : '—'}
+                        </td>
+                        <td className="py-3 text-slate-600">
+                          {doc.expiry ? beDate(String(doc.expiry).slice(0, 10)) : '-'}
+                        </td>
                         <td className="py-3">
                           <StatusBadge status={doc.status} />
                         </td>
                         <td className="py-3 text-right">
                           {doc.url && (
                             <a
-                              href={doc.url}
+                              href={docHref(doc.url)}
                               download={doc.name}
+                              target="_blank"
+                              rel="noreferrer"
                               className="mr-2 font-medium text-slate-600 hover:text-[#133A28]"
                             >
                               ↓
@@ -438,7 +508,6 @@ export function VehicleDetails() {
             ) : (
               <ul className="space-y-3">
                 {vehicleAssignments.map((a, idx) => {
-                  const driverName = drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId;
                   const isCurrent = idx === 0;
                   return (
                     <li key={a.id} className="flex items-center justify-between gap-3 text-xs">
@@ -449,7 +518,8 @@ export function VehicleDetails() {
                             {isCurrent ? 'Current Assignment' : 'Previous Assignment'}
                           </p>
                           <p className="text-slate-500">
-                            Driver: {driverName} | {beDate(a.start)} – {a.end ? beDate(a.end) : 'Present'}
+                            Driver: {a.driverId} | {a.start ? beDate(String(a.start).slice(0, 10)) : '—'} –{' '}
+                            {a.end ? beDate(String(a.end).slice(0, 10)) : 'Present'}
                           </p>
                         </div>
                       </div>
@@ -471,8 +541,86 @@ export function VehicleDetails() {
 
       {activeTab === 'documents' && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-base font-bold text-slate-900">Vehicle Documents</h3>
-          <OperatorDocuments operatorId={v.operatorId} vehicleId={v.id} canReview />
+          <h3 className="mb-4 text-base font-bold text-slate-900">
+            Vehicle Documents ({vehicleDocs.length})
+          </h3>
+          {vehicleDocs.length === 0 ? (
+            <p className="text-sm text-slate-500">No documents uploaded for this vehicle yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 text-slate-500">
+                  <tr>
+                    <th className="py-2.5 font-semibold">Document Type</th>
+                    <th className="py-2.5 font-semibold">File Name</th>
+                    <th className="py-2.5 font-semibold">Uploaded</th>
+                    <th className="py-2.5 font-semibold">Expiry</th>
+                    <th className="py-2.5 font-semibold">Status</th>
+                    <th className="py-2.5 text-right font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {vehicleDocs.map((doc) => (
+                    <tr key={doc.id}>
+                      <td className="py-3 font-medium text-slate-900">{doc.type}</td>
+                      <td className="py-3">
+                        {doc.url ? (
+                          <a
+                            href={docHref(doc.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-sky-700 hover:underline"
+                          >
+                            {doc.name}
+                          </a>
+                        ) : (
+                          <span className="text-slate-600">{doc.name}</span>
+                        )}
+                      </td>
+                      <td className="py-3 text-slate-600">
+                        {doc.uploadedAt ? beDate(String(doc.uploadedAt).slice(0, 10)) : '—'}
+                      </td>
+                      <td className="py-3 text-slate-600">
+                        {doc.expiry ? beDate(String(doc.expiry).slice(0, 10)) : '-'}
+                      </td>
+                      <td className="py-3">
+                        <StatusBadge status={doc.status} />
+                      </td>
+                      <td className="py-3 text-right">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void updateDocStatus(doc.id, 'APPROVED')}
+                            className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateDocStatus(doc.id, 'REUPLOAD_REQUESTED', 'Please upload a clearer copy.')
+                            }
+                            className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 hover:bg-amber-100"
+                          >
+                            Re-upload
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateDocStatus(doc.id, 'REJECTED', 'Document rejected during review.')
+                            }
+                            className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -494,16 +642,17 @@ export function VehicleDetails() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {vehicleAssignments.map((a) => {
-                    const driverName = drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId;
-                    return (
-                      <tr key={a.id}>
-                        <td className="py-3 font-semibold text-slate-900">{driverName}</td>
-                        <td className="py-3 text-slate-600">{beDate(a.start)}</td>
-                        <td className="py-3 text-slate-600">{a.end ? beDate(a.end) : 'Present'}</td>
-                      </tr>
-                    );
-                  })}
+                  {vehicleAssignments.map((a) => (
+                    <tr key={a.id}>
+                      <td className="py-3 font-semibold text-slate-900">{a.driverId}</td>
+                      <td className="py-3 text-slate-600">
+                        {a.start ? beDate(String(a.start).slice(0, 10)) : '—'}
+                      </td>
+                      <td className="py-3 text-slate-600">
+                        {a.end ? beDate(String(a.end).slice(0, 10)) : 'Present'}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -534,12 +683,14 @@ export function VehicleDetails() {
                 <tbody className="divide-y divide-slate-100">
                   {vehicleTrips.map((t) => (
                     <tr key={t.id}>
-                      <td className="py-3 font-semibold text-slate-900">{t.id}</td>
+                      <td className="py-3 font-semibold text-slate-900">{t.code ?? t.id}</td>
                       <td className="py-3 text-slate-700">
                         {t.pickup} → {t.destination}
                       </td>
-                      <td className="py-3 text-slate-600">{beDate(t.date)}</td>
-                      <td className="py-3 font-medium text-slate-900">{eur(t.amount)}</td>
+                      <td className="py-3 text-slate-600">
+                        {t.tripDate ? beDate(String(t.tripDate).slice(0, 10)) : '—'}
+                      </td>
+                      <td className="py-3 font-medium text-slate-900">{eur(Number(t.amount || 0))}</td>
                       <td className="py-3 text-xs font-semibold text-slate-700">{t.status}</td>
                       <td className="py-3 text-right">
                         <Link

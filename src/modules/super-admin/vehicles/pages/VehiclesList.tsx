@@ -12,10 +12,10 @@ import {
 import { Pagination } from '../../../../components/data-table/Pagination';
 import { useUiText } from '../../../../i18n/useUiText';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
 import { useAuth } from '../../../../store/authStore';
 import type { Status, Vehicle } from '../../../../types/common.types';
-import { vehicleService } from '../services/vehicleService';
+import { operatorService, type ApiOperator } from '../../operators/services/operatorService';
+import { vehicleService, type ApiVehicle } from '../services/vehicleService';
 
 function splitBrandModel(fullModel: string) {
   const parts = fullModel.trim().split(/\s+/);
@@ -35,10 +35,37 @@ function initials(name: string) {
 export function VehiclesList() {
   const tr = useUiText();
   const user = useAuth((s) => s.user);
-  const { vehicles, operators } = useData();
+  const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
+  const [operators, setOperators] = useState<ApiOperator[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [params] = useSearchParams();
   const isAdmin = user?.role === 'SUPER_ADMIN';
   const pendingOnly = isAdmin && params.get('status') === 'PENDING';
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    Promise.all([
+      vehicleService.getVehicles({ page: 1, limit: 100 }),
+      operatorService.getOperators({ page: 1, limit: 100 }).catch(() => ({ data: [] as ApiOperator[] })),
+    ])
+      .then(([vRes, oRes]) => {
+        if (!active) return;
+        setVehicles(Array.isArray(vRes.data) ? vRes.data : []);
+        setOperators(Array.isArray(oRes.data) ? oRes.data : []);
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load vehicles from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [search, setSearch] = useState('');
   const [operatorFilter, setOperatorFilter] = useState('ALL');
@@ -76,7 +103,7 @@ export function VehiclesList() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return baseRows.filter((v) => {
-      const opName = operators.find((o) => o.id === v.operatorId)?.name ?? '';
+      const opName = v.operator?.name ?? operators.find((o) => o.id === v.operatorId)?.name ?? '';
       if (q && !`${v.plate} ${v.model} ${opName}`.toLowerCase().includes(q)) return false;
       if (operatorFilter !== 'ALL' && v.operatorId !== operatorFilter) return false;
       if (fuelFilter !== 'ALL' && v.fuel !== fuelFilter) return false;
@@ -105,15 +132,23 @@ export function VehiclesList() {
     }
   };
 
-  const handleStatus = (v: Vehicle, status: Status, reason?: string) => {
-    vehicleService.setStatus(v.id, status, reason);
+  const handleStatus = async (v: Vehicle, status: Status, reason?: string) => {
     setOpenMenuId(null);
+    try {
+      await vehicleService.updateVehicleStatus(v.id, status, reason);
+      setVehicles((prev) =>
+        prev.map((x) => (x.id === v.id ? { ...x, status, reason } : x))
+      );
+      toast.success(`Vehicle marked as ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update vehicle status.');
+    }
   };
 
-  const submitReject = () => {
+  const submitReject = async () => {
     if (!rejectTarget) return;
     const reason = rejectReason.trim() || 'Vehicle did not meet verification requirements.';
-    vehicleService.setStatus(rejectTarget.id, 'REJECTED', reason);
+    await handleStatus(rejectTarget, 'REJECTED', reason);
     setRejectTarget(null);
     setRejectReason('');
   };
@@ -122,7 +157,7 @@ export function VehiclesList() {
     const header = ['Registration No.', 'Brand', 'Model', 'Operator', 'Year', 'Fuel Type', 'Status'];
     const lines = filtered.map((v) => {
       const { brand, model } = splitBrandModel(v.model);
-      const opName = operators.find((o) => o.id === v.operatorId)?.name ?? '';
+      const opName = v.operator?.name ?? operators.find((o) => o.id === v.operatorId)?.name ?? '';
       return [v.plate, brand, model, opName, String(v.year ?? 2023), v.fuel, v.status]
         .map((c) => `"${c.replace(/"/g, '""')}"`)
         .join(',');
@@ -340,7 +375,19 @@ export function VehiclesList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paged.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading vehicles...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : paged.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">
                     No vehicles match the current filters.
@@ -349,7 +396,7 @@ export function VehiclesList() {
               ) : (
                 paged.map((v) => {
                   const { brand, model } = splitBrandModel(v.model);
-                  const op = operators.find((o) => o.id === v.operatorId);
+                  const op = v.operator ?? operators.find((o) => o.id === v.operatorId);
                   return (
                     <tr key={v.id} className="transition hover:bg-slate-50/70">
                       <td className="px-4 py-3">
