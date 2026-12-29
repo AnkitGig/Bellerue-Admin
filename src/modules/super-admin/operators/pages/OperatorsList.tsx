@@ -14,7 +14,7 @@ import { StatusBadge } from '../../../../components/common/StatusBadge';
 import { useData } from '../../../../store';
 import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
-import { operatorService } from '../services/operatorService';
+import { operatorService, type ApiOperator } from '../services/operatorService';
 
 const AVATAR_TONES = ['bg-[#2563EB]', 'bg-[#E14D3D]', 'bg-[#0F766E]', 'bg-[#133A28]', 'bg-slate-800', 'bg-amber-600'];
 
@@ -50,7 +50,10 @@ function MiniTrend({ tone }: { tone: 'green' | 'amber' | 'slate' }) {
 }
 
 export function OperatorsList() {
-  const { operators, vehicles, memberships, trips, documents, addOperator } = useData();
+  const { vehicles, memberships, trips, documents, addOperator } = useData();
+  const [operators, setOperators] = useState<ApiOperator[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [params, setParams] = useSearchParams();
   const urlStatus = params.get('status') ?? 'ALL';
 
@@ -76,6 +79,28 @@ export function OperatorsList() {
   useEffect(() => {
     setStatusFilter(urlStatus);
   }, [urlStatus]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    operatorService
+      .getOperators({ page: 1, limit: 100 })
+      .then((res) => {
+        if (active && Array.isArray(res.data)) {
+          setOperators(res.data);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load operators from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const totalOps = operators.length;
   const activeOps = operators.filter((o) => o.status === 'APPROVED').length;
@@ -117,14 +142,23 @@ export function OperatorsList() {
     });
   }, [operators, search, statusFilter, verificationFilter, countryFilter, documents]);
 
-  const handleStatusChange = (id: string, status: Status) => {
-    operatorService.setStatus(
-      id,
-      status,
-      status === 'SUSPENDED' ? 'Suspended by Super Admin' : status === 'REJECTED' ? 'Rejected by Super Admin' : undefined
-    );
+  const handleStatusChange = async (id: string, status: Status) => {
+    const reason =
+      status === 'SUSPENDED'
+        ? 'Suspended by Super Admin'
+        : status === 'REJECTED'
+          ? 'Rejected by Super Admin'
+          : undefined;
     setOpenMenuId(null);
-    toast.success(`Operator status updated to ${status.replace('_', ' ')}`);
+    try {
+      await operatorService.updateOperatorStatus(id, status, reason);
+      setOperators((prev) =>
+        prev.map((op) => (op.id === id ? { ...op, status, reason } : op))
+      );
+      toast.success(`Operator status updated to ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update operator status.');
+    }
   };
 
   const handleExportCsv = () => {
@@ -380,7 +414,19 @@ export function OperatorsList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={12} className="px-6 py-10 text-center text-sm text-slate-500">
+                    Loading operators...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={12} className="px-6 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={12} className="px-6 py-10 text-center text-sm text-slate-500">
                     No operators match the current filters.
@@ -388,8 +434,8 @@ export function OperatorsList() {
                 </tr>
               ) : (
                 filtered.map((op, idx) => {
-                  const vCount = vehicles.filter((v) => v.operatorId === op.id).length;
-                  const dCount = memberships.filter((m) => m.operatorId === op.id && m.status === 'APPROVED').length;
+                  const vCount = op._count?.vehicles ?? vehicles.filter((v) => v.operatorId === op.id).length;
+                  const dCount = op._count?.memberships ?? memberships.filter((m) => m.operatorId === op.id && m.status === 'APPROVED').length;
                   const opTrips = trips.filter((t) => t.operatorId === op.id);
                   const rev = opTrips.filter((t) => t.status === 'COMPLETED').reduce((s, t) => s + t.amount, 0);
                   const tone = AVATAR_TONES[idx % AVATAR_TONES.length];

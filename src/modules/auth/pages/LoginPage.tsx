@@ -6,26 +6,33 @@ import { LanguageSwitcher } from '../../../components/common/LanguageSwitcher';
 import { useAuth } from '../../../store/authStore';
 
 const HIGHLIGHTS = ['Live Fleet Tracking', 'Operator Verification', 'Revenue Analytics'];
-const DEMO_ACCOUNTS = ['admin@demo.be', 'brussels@demo.be', 'antwerp@demo.be'];
+const DEMO_ACCOUNTS = ['admin@demo.be', 'brussels@demo.be'];
 
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, loginWithApi } = useAuth();
   const [email, setEmail] = useState('admin@demo.be');
-  const [password, setPassword] = useState('demo-password-123');
+  const [password, setPassword] = useState('demo1234');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const { t } = useTranslation();
 
   if (user) {
     return <Navigate to={user.role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/operator/dashboard'} replace />;
   }
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(false);
-    if (!login(email.trim())) {
-      setError(true);
+    setError('');
+    setLoading(true);
+    try {
+      const res = await loginWithApi(email.trim(), password);
+      if (!res.ok) {
+        setError(res.error || t('auth.unknown'));
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -116,7 +123,7 @@ export function LoginPage() {
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      if (error) setError(false);
+                      if (error) setError('');
                     }}
                     placeholder="admin@bellerue.be"
                     className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-[#133A28] focus:bg-white"
@@ -186,15 +193,16 @@ export function LoginPage() {
 
               {error && (
                 <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-                  {t('auth.unknown')}
+                  {error}
                 </p>
               )}
 
               <button
                 type="submit"
-                className="h-11 w-full rounded-xl bg-[#A6E234] text-sm font-bold text-[#133A28] shadow-sm transition hover:bg-[#97d428]"
+                disabled={loading}
+                className="h-11 w-full rounded-xl bg-[#A6E234] text-sm font-bold text-[#133A28] shadow-sm transition hover:bg-[#97d428] disabled:opacity-60"
               >
-                {t('auth.signIn')}
+                {loading ? 'Signing in...' : t('auth.signIn')}
               </button>
 
               <p className="pt-1 text-center text-xs text-slate-600">
@@ -233,7 +241,8 @@ export function LoginPage() {
                     type="button"
                     onClick={() => {
                       setEmail(acc);
-                      setError(false);
+                      setPassword('demo1234');
+                      setError('');
                     }}
                     className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 hover:border-[#133A28] hover:text-[#133A28]"
                   >

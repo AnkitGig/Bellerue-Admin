@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
@@ -19,7 +19,7 @@ import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { beDate } from '../../../../utils/date';
 import { OperatorDocuments } from '../components/OperatorDocuments';
-import { operatorService } from '../services/operatorService';
+import { operatorService, type ApiOperator } from '../services/operatorService';
 
 type DetailTab =
   | 'overview'
@@ -51,14 +51,38 @@ const PERF_MONTHS = [
 
 export function OperatorDetails() {
   const { id } = useParams();
-  const { operators, vehicles, memberships, drivers, trips, documents } = useData();
+  const { vehicles, memberships, drivers, trips, documents } = useData();
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const [perfRange, setPerfRange] = useState<'6m' | '12m'>('6m');
   const [reasonModal, setReasonModal] = useState<{ status: Status; title: string } | null>(null);
   const [reasonText, setReasonText] = useState('');
+  const [o, setO] = useState<ApiOperator | null>(null);
+  const [loadingApi, setLoadingApi] = useState(true);
 
-  const o = operators.find((x) => x.id === id);
+  useEffect(() => {
+    if (!id) {
+      setLoadingApi(false);
+      return;
+    }
+    let active = true;
+    setLoadingApi(true);
+    setO(null);
+    operatorService
+      .getOperatorById(id)
+      .then((data) => {
+        if (active) setO(data);
+      })
+      .catch(() => {
+        if (active) setO(null);
+      })
+      .finally(() => {
+        if (active) setLoadingApi(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const opVehicles = useMemo(() => (o ? vehicles.filter((v) => v.operatorId === o.id) : []), [vehicles, o]);
   const opMemberships = useMemo(() => (o ? memberships.filter((m) => m.operatorId === o.id) : []), [memberships, o]);
@@ -76,6 +100,14 @@ export function OperatorDetails() {
     () => opTrips.filter((t) => t.status === 'COMPLETED').reduce((sum, t) => sum + t.amount, 0),
     [opTrips]
   );
+
+  if (loadingApi) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Loading operator details...
+      </div>
+    );
+  }
 
   if (!o) return <Navigate to={paths.admin.operators} replace />;
 
