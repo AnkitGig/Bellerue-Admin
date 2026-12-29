@@ -5,6 +5,7 @@ export const endpoints = {
     operatorRegister: '/auth/operator/register',
     operatorPlans: '/auth/operator/plans',
     operatorLookup: '/auth/operator/lookup',
+    operatorSearch: '/auth/operators/search',
     driverRegister: '/auth/driver/register',
     refresh: '/auth/refresh',
     me: '/auth/me',

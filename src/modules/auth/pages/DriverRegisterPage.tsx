@@ -1,9 +1,16 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../app/router/paths';
-import { useData } from '../../../store';
+import { endpoints } from '../../../services/api/apiEndpoints';
+import { api } from '../../../services/api/axiosInstance';
+
+interface SearchOperator {
+  id: string;
+  name: string;
+  city: string;
+}
 
 const STEPS = [
   '1. Account',
@@ -14,6 +21,7 @@ const STEPS = [
 ];
 
 interface UploadedDoc {
+  file: File;
   name: string;
   previewUrl: string;
   isImage: boolean;
@@ -22,7 +30,6 @@ interface UploadedDoc {
 export function DriverRegisterPage() {
   const { i18n } = useTranslation();
   const navigate = useNavigate();
-  const operators = useData((s) => s.operators);
 
   const [step, setStep] = useState(1);
 
@@ -36,7 +43,9 @@ export function DriverRegisterPage() {
   // Step 2: Operator registration
   const [hasOperator, setHasOperator] = useState(true);
   const [operatorQuery, setOperatorQuery] = useState('');
-  const [selectedOperatorId, setSelectedOperatorId] = useState<string>('');
+  const [matchingOperators, setMatchingOperators] = useState<SearchOperator[]>([]);
+  const [searchingOps, setSearchingOps] = useState(false);
+  const [selectedOperator, setSelectedOperator] = useState<SearchOperator | null>(null);
 
   // Step 4: Documents
   const [idDoc, setIdDoc] = useState<UploadedDoc | null>(null);
@@ -45,19 +54,38 @@ export function DriverRegisterPage() {
 
   // Step 5: Review & submit
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const matchingOperators = useMemo(() => {
-    const q = operatorQuery.trim().toLowerCase();
-    if (!q) return [];
-    return operators.filter((o) =>
-      `${o.name} ${o.phone ?? ''} ${o.city}`.toLowerCase().includes(q)
-    );
-  }, [operators, operatorQuery]);
+  useEffect(() => {
+    const q = operatorQuery.trim();
+    if (!q) {
+      setMatchingOperators([]);
+      setSearchingOps(false);
+      return;
+    }
+    let active = true;
+    setSearchingOps(true);
+    const timer = window.setTimeout(() => {
+      api
+        .get<{ success: boolean; data: SearchOperator[] }>(endpoints.auth.operatorSearch, {
+          params: { q },
+        })
+        .then((res) => {
+          if (active) setMatchingOperators(Array.isArray(res.data.data) ? res.data.data : []);
+        })
+        .catch(() => {
+          if (active) setMatchingOperators([]);
+        })
+        .finally(() => {
+          if (active) setSearchingOps(false);
+        });
+    }, 250);
 
-  const selectedOperator = useMemo(
-    () => operators.find((o) => o.id === selectedOperatorId) ?? null,
-    [operators, selectedOperatorId]
-  );
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [operatorQuery]);
 
   const handleFileChange = (file: File | null, onLoad: (doc: UploadedDoc) => void) => {
     if (!file) return;
@@ -66,6 +94,7 @@ export function DriverRegisterPage() {
       return;
     }
     onLoad({
+      file,
       name: file.name,
       previewUrl: URL.createObjectURL(file),
       isImage: file.type.startsWith('image/'),
@@ -88,14 +117,49 @@ export function DriverRegisterPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!acceptedTerms) {
       toast.error('Please accept the terms and privacy policy.');
       return;
     }
-    toast.success('Driver application submitted for review!');
-    navigate(paths.login);
+    if (!password || password.length < 6) {
+      toast.error('Please enter a password of at least 6 characters.');
+      setStep(1);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('firstName', firstName.trim());
+    formData.append('lastName', lastName.trim());
+    if (phone.trim()) formData.append('phone', phone.trim());
+    formData.append('email', email.trim());
+    formData.append('password', password);
+    formData.append('hasOperator', String(hasOperator && Boolean(selectedOperator)));
+    if (hasOperator && selectedOperator?.id) {
+      formData.append('operatorId', selectedOperator.id);
+    }
+    formData.append('acceptedTerms', 'true');
+
+    if (idDoc?.file) formData.append('idDoc', idDoc.file);
+    if (licenceDoc?.file) formData.append('drivingLicenceDoc', licenceDoc.file);
+    if (driverCardDoc?.file) formData.append('driverCardDoc', driverCardDoc.file);
+
+    setSubmitting(true);
+    try {
+      await api.post(endpoints.auth.driverRegister, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('Driver application submitted for review!');
+      navigate(paths.login);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        'Failed to submit driver application. Please try again.';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const fullName = `${firstName} ${lastName}`.trim() || '—';
@@ -280,16 +344,27 @@ export function DriverRegisterPage() {
                     />
                   </div>
 
+                  {searchingOps && (
+                    <p className="text-xs text-slate-400">Searching operators...</p>
+                  )}
+
+                  {!searchingOps && operatorQuery.trim() && matchingOperators.length === 0 && (
+                    <p className="text-xs text-slate-500">No matching operators found.</p>
+                  )}
+
                   {matchingOperators.length > 0 && (
                     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
                       {matchingOperators.map((op) => {
-                        const chosen = selectedOperatorId === op.id;
+                        const chosen = selectedOperator?.id === op.id;
                         return (
                           <li key={op.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
-                            <span className="font-medium text-slate-800">{op.name}</span>
+                            <div>
+                              <p className="font-medium text-slate-800">{op.name}</p>
+                              <p className="text-xs text-slate-400">{op.city}</p>
+                            </div>
                             <button
                               type="button"
-                              onClick={() => setSelectedOperatorId(chosen ? '' : op.id)}
+                              onClick={() => setSelectedOperator(chosen ? null : op)}
                               className={`rounded-lg px-3 py-1 text-xs font-semibold ${
                                 chosen
                                   ? 'bg-[#133A28] text-white'
@@ -469,9 +544,10 @@ export function DriverRegisterPage() {
                 </button>
                 <button
                   type="submit"
-                  className="h-11 flex-1 rounded-full bg-[#A6E234] text-sm font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
+                  disabled={submitting}
+                  className="h-11 flex-1 rounded-full bg-[#A6E234] text-sm font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428] disabled:opacity-60"
                 >
-                  Submit for review
+                  {submitting ? 'Submitting...' : 'Submit for review'}
                 </button>
               </div>
             </div>

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   CalendarIcon,
   CheckCircleIcon,
@@ -13,7 +14,7 @@ import {
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import { useData } from '../../../../store';
 import type { Operator, Status } from '../../../../types/common.types';
-import { operatorService } from '../services/operatorService';
+import { operatorService, type ApiOperator } from '../services/operatorService';
 
 type TabKey = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -29,13 +30,38 @@ function initials(name: string) {
 }
 
 export function OperatorRequests() {
-  const { operators, documents } = useData();
+  const { documents } = useData();
+  const [operators, setOperators] = useState<ApiOperator[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('PENDING');
   const [rangeFilter, setRangeFilter] = useState<'30d' | '7d' | 'all'>('30d');
   const [selectedId, setSelectedId] = useState<string>('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Operator | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    operatorService
+      .getOperators({ page: 1, limit: 100 })
+      .then((res) => {
+        if (active && Array.isArray(res.data)) {
+          setOperators(res.data);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load operator requests from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const counts = useMemo(
     () => ({
@@ -63,15 +89,23 @@ export function OperatorRequests() {
     return documents.filter((d) => d.operatorId === selected.id && !d.vehicleId && !d.driverId);
   }, [documents, selected]);
 
-  const handleStatusChange = (op: Operator, status: Status, reason?: string) => {
-    operatorService.setStatus(op.id, status, reason);
+  const handleStatusChange = async (op: Operator, status: Status, reason?: string) => {
     setOpenMenuId(null);
+    try {
+      await operatorService.updateOperatorStatus(op.id, status, reason);
+      setOperators((prev) =>
+        prev.map((x) => (x.id === op.id ? { ...x, status, reason } : x))
+      );
+      toast.success(`${op.name} marked as ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update operator status.');
+    }
   };
 
-  const submitReject = () => {
+  const submitReject = async () => {
     if (!rejectTarget) return;
     const reason = rejectReason.trim() || 'Application did not meet verification requirements.';
-    operatorService.setStatus(rejectTarget.id, 'REJECTED', reason);
+    await handleStatusChange(rejectTarget, 'REJECTED', reason);
     setRejectTarget(null);
     setRejectReason('');
   };
@@ -187,7 +221,19 @@ export function OperatorRequests() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading operator requests...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
                     No operator requests in <span className="font-medium text-slate-700">{activeTab.replace('_', ' ')}</span>.
@@ -196,14 +242,13 @@ export function OperatorRequests() {
               ) : (
                 filtered.map((op, idx) => {
                   const opDocs = documents.filter((d) => d.operatorId === op.id && !d.vehicleId && !d.driverId);
+                  const docCount = op._count?.documents ?? opDocs.length;
                   const isSelected = selected?.id === op.id;
-                  const docStatus = opDocs.some((d) => d.status === 'PENDING' || d.status === 'UNDER_REVIEW')
-                    ? 'Pending'
-                    : opDocs.some((d) => d.status === 'REJECTED')
+                  const docStatus = op.status === 'APPROVED'
+                    ? 'Verified'
+                    : op.status === 'REJECTED'
                       ? 'Rejected'
-                      : opDocs.length
-                        ? 'Verified'
-                        : 'Pending';
+                      : 'Pending';
 
                   return (
                     <tr
@@ -250,7 +295,7 @@ export function OperatorRequests() {
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-1.5 font-medium text-slate-800">
                           <FileTextIcon className="h-4 w-4 text-slate-400" />
-                          <span>{opDocs.length}</span>
+                          <span>{docCount}</span>
                         </div>
                         <span
                           className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[11px] font-medium ${
