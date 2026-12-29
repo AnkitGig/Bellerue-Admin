@@ -8,12 +8,14 @@ import {
   ChevronDownIcon,
   SettingsIcon,
 } from './Icons';
+import { useUiText } from '../../i18n/useUiText';
 import { useAuth } from '../../store/authStore';
 import { useNotifications } from '../../store/notificationStore';
 
 type NoteTab = 'all' | 'unread' | 'archived';
 
 export function NotificationList() {
+  const tr = useUiText();
   const user = useAuth((s) => s.user);
   const audience = user?.operatorId ?? 'admin';
   const isAdmin = user?.role === 'SUPER_ADMIN';
@@ -48,7 +50,7 @@ export function NotificationList() {
           <p className="text-xs font-medium text-slate-500">
             Bellerue / <span className="font-semibold text-slate-800">Notifications</span>
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{tr('Notifications')}</h1>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -67,7 +69,7 @@ export function NotificationList() {
             }}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#A6E234] px-4 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
           >
-            ✓✓ Mark all as read
+            ✓✓ {tr('Mark all as read')}
           </button>
         </div>
       </div>
@@ -96,7 +98,7 @@ export function NotificationList() {
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <span>{t.label}</span>
+                  <span>{tr(t.label)}</span>
                   {typeof t.badge === 'number' && (
                     <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#A6E234] px-1.5 text-[11px] font-bold text-[#133A28]">
                       {t.badge}
@@ -143,11 +145,11 @@ export function NotificationList() {
         {/* Today Section */}
         <div className="mt-4">
           <div className="rounded-lg bg-[#EEF5F0] px-3 py-1.5 text-xs font-semibold text-slate-600">
-            Today
+            {tr('Today')}
           </div>
 
           {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">No notifications in this view.</p>
+            <p className="py-10 text-center text-sm text-slate-500">{tr('No notifications yet.')}</p>
           ) : (
             <ul className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100">
               {visible.map((n, idx) => (

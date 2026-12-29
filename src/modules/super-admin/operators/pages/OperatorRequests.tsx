@@ -11,6 +11,7 @@ import {
   UsersIcon,
   BuildingIcon,
 } from '../../../../components/common/Icons';
+import { useUiText } from '../../../../i18n/useUiText';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import { useData } from '../../../../store';
 import type { Operator, Status } from '../../../../types/common.types';
@@ -30,6 +31,7 @@ function initials(name: string) {
 }
 
 export function OperatorRequests() {
+  const tr = useUiText();
   const { documents } = useData();
   const [operators, setOperators] = useState<ApiOperator[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +124,7 @@ export function OperatorRequests() {
       {/* Page Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Operator Requests</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{tr('Operator Requests')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">Review and manage new operator registrations</p>
         </div>
         <div className="relative">
@@ -199,7 +201,7 @@ export function OperatorRequests() {
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {tab.label} ({tab.count})
+              {tr(tab.label)} ({tab.count})
             </button>
           );
         })}

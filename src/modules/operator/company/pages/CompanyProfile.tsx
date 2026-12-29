@@ -6,6 +6,7 @@ import {
   FileTextIcon,
   MapPinIcon,
 } from '../../../../components/common/Icons';
+import { useUiText } from '../../../../i18n/useUiText';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import type { Operator } from '../../../../types/common.types';
 import { CompanyDocuments } from '../components/CompanyDocuments';
@@ -22,6 +23,7 @@ function initials(name: string) {
 }
 
 export function CompanyProfile() {
+  const tr = useUiText();
   const [operator, setOperator] = useState<(Operator & { documents?: any[] }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -76,7 +78,7 @@ export function CompanyProfile() {
             / <span className="text-slate-600">Company profile</span>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">Company profile</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">{tr('Company profile')}</h1>
             <StatusBadge status={operator.status} />
           </div>
         </div>
@@ -149,7 +151,7 @@ export function CompanyProfile() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF7F1] text-[#133A28]">
             <FileTextIcon className="h-4 w-4" />
           </span>
-          Company documents
+          {tr('Company documents')}
         </h2>
         <CompanyDocuments operatorId={operator.id} />
       </section>

@@ -5,6 +5,7 @@ import { paths } from '../../../../app/router/paths';
 import { SearchIcon } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
+import { useUiText } from '../../../../i18n/useUiText';
 import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { operatorApi, type ApiMembership } from '../../services/operatorApi';
@@ -27,6 +28,7 @@ const TABS: { key: string; label: string }[] = [
 ];
 
 export function MyDrivers({ requests = false }: { requests?: boolean }) {
+  const tr = useUiText();
   const [operatorMemberships, setOperatorMemberships] = useState<ApiMembership[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -151,7 +153,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
             / <span className="text-slate-600">{title}</span>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">{title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">{tr(title)}</h1>
             <span className="rounded-full bg-[#E6F1E9] px-3 py-0.5 text-xs font-semibold text-[#133A28]">
               {rows.length} {rows.length === 1 ? 'record' : 'records'}
             </span>
@@ -163,7 +165,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
           onClick={exportCsv}
           className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#A6E234] px-4 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
         >
-          ↓ Export CSV
+          ↓ {tr('Export CSV')}
         </button>
       </div>
 
@@ -228,15 +230,15 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                     onClick={() => setSortAsc((v) => !v)}
                     className="inline-flex items-center gap-1 hover:text-[#133A28]"
                   >
-                    Name <span className="text-[11px]">{sortAsc ? '↑' : '↓'}</span>
+                    {tr('Name')} <span className="text-[11px]">{sortAsc ? '↑' : '↓'}</span>
                   </button>
                 </th>
-                <th className="px-4 py-3">Phone</th>
-                <th className="px-4 py-3">Licence expiry</th>
-                <th className="px-4 py-3">Completed trips</th>
-                <th className="px-4 py-3">Earnings</th>
-                <th className="px-4 py-3">Status</th>
-                {requests && <th className="px-4 py-3 text-right">Actions</th>}
+                <th className="px-4 py-3">{tr('Phone')}</th>
+                <th className="px-4 py-3">{tr('Licence expiry')}</th>
+                <th className="px-4 py-3">{tr('Completed trips')}</th>
+                <th className="px-4 py-3">{tr('Earnings')}</th>
+                <th className="px-4 py-3">{tr('Status')}</th>
+                {requests && <th className="px-4 py-3 text-right">{tr('Actions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -317,7 +319,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                                 }
                                 className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                               >
-                                Suspend
+                                {tr('Suspend')}
                               </button>
                             ) : (
                               <>
@@ -326,7 +328,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                                   onClick={() => void updateStatus(m, 'APPROVED')}
                                   className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                                 >
-                                  Approve
+                                  {tr('Approve')}
                                 </button>
                                 <button
                                   type="button"
@@ -339,7 +341,7 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                                   }
                                   className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                                 >
-                                  Reject
+                                  {tr('Reject')}
                                 </button>
                               </>
                             )}

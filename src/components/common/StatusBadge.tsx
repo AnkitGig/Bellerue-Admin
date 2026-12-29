@@ -21,9 +21,10 @@ const label: Record<Status, string> = {
 
 export function StatusBadge({ status }: { status: Status }) {
   const tr = useUiText();
+  const translated = tr(status);
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone[status]}`}>
-      {tr(label[status])}
+      {translated === status ? label[status] : translated}
     </span>
   );
 }

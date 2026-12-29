@@ -20,6 +20,7 @@ import {
   SearchIcon,
   UsersIcon,
 } from '../../../../components/common/Icons';
+import { useUiText } from '../../../../i18n/useUiText';
 import { useData } from '../../../../store';
 import { eur } from '../../../../utils/currency';
 import { summarise } from '../../../../utils/revenue';
@@ -34,6 +35,7 @@ function initials(name: string) {
 }
 
 export function RevenueDashboard() {
+  const tr = useUiText();
   const { trips, operators } = useData();
   const [dateRange, setDateRange] = useState('dec2026');
   const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('daily');
@@ -123,7 +125,7 @@ export function RevenueDashboard() {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Revenue & Finance</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{tr('Revenue & Finance')}</h1>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
@@ -146,7 +148,7 @@ export function RevenueDashboard() {
             onClick={exportCsv}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#A6E234] px-4 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
           >
-            ↓ Export CSV
+            ↓ {tr('Export CSV')}
           </button>
         </div>
       </div>
@@ -158,7 +160,7 @@ export function RevenueDashboard() {
             <BarChartIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-emerald-100/80">Gross fares</p>
+            <p className="text-xs font-medium text-emerald-100/80">{tr('Gross fares')}</p>
             <p className="text-2xl font-bold">{eur(totals.gross)}</p>
           </div>
         </div>
@@ -168,7 +170,7 @@ export function RevenueDashboard() {
             <UsersIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Driver earnings</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Driver earnings')}</p>
             <p className="text-2xl font-bold text-slate-900">{eur(totals.driver)}</p>
           </div>
         </div>
@@ -178,7 +180,7 @@ export function RevenueDashboard() {
             <BarChartIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Operator earnings</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Operator earnings')}</p>
             <p className="text-2xl font-bold text-slate-900">{eur(totals.operator)}</p>
           </div>
         </div>
@@ -188,7 +190,7 @@ export function RevenueDashboard() {
             €
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Platform fees</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Platform fees')}</p>
             <p className="text-2xl font-bold text-slate-900">{eur(totals.fee)}</p>
           </div>
         </div>
@@ -281,7 +283,7 @@ export function RevenueDashboard() {
       {/* Revenue by Operator Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <h2 className="text-base font-bold text-slate-900">Revenue by operator</h2>
+          <h2 className="text-base font-bold text-slate-900">{tr('Revenue by operator')}</h2>
           <div className="relative w-full sm:w-64">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -298,12 +300,12 @@ export function RevenueDashboard() {
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-[#EEF5F0] text-xs font-semibold text-slate-700">
               <tr>
-                <th className="px-5 py-3">Operator</th>
-                <th className="px-5 py-3 text-right">Completed trips</th>
-                <th className="px-5 py-3 text-right">Gross fares</th>
-                <th className="px-5 py-3 text-right">Driver earnings</th>
-                <th className="px-5 py-3 text-right">Operator earnings</th>
-                <th className="px-5 py-3 text-right">Platform fees</th>
+                <th className="px-5 py-3">{tr('Operator')}</th>
+                <th className="px-5 py-3 text-right">{tr('Completed trips')}</th>
+                <th className="px-5 py-3 text-right">{tr('Gross fares')}</th>
+                <th className="px-5 py-3 text-right">{tr('Driver earnings')}</th>
+                <th className="px-5 py-3 text-right">{tr('Operator earnings')}</th>
+                <th className="px-5 py-3 text-right">{tr('Platform fees')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

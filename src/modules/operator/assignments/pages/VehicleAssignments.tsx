@@ -184,7 +184,7 @@ export function VehicleAssignments() {
             / <span className="text-slate-600">Assignments</span>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">Vehicle assignments</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#133A28]">{tr('Vehicle assignments')}</h1>
             <span className="rounded-full bg-[#E6F1E9] px-3 py-0.5 text-xs font-semibold text-[#133A28]">
               {activeCount} active
             </span>
@@ -296,7 +296,7 @@ export function VehicleAssignments() {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF7F1] text-[#133A28]">
               <ClockIcon className="h-4 w-4" />
             </span>
-            Assignment history
+            {tr('Assignment history')}
             <span className="rounded-full bg-[#EEF5F0] px-2.5 py-0.5 text-xs font-semibold text-slate-600">
               {history.length} {history.length === 1 ? 'record' : 'records'}
             </span>

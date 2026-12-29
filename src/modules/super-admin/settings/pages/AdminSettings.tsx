@@ -4,11 +4,13 @@ import {
   BuildingIcon,
   ClockIcon,
 } from '../../../../components/common/Icons';
+import { useUiText } from '../../../../i18n/useUiText';
 import { useUi } from '../../../../store/uiStore';
 
 type SettingsTab = 'general' | 'security' | 'notifications' | 'verification' | 'fees';
 
 export function AdminSettings() {
+  const tr = useUiText();
   const { feeRate, documentTypes, showBadge } = useUi();
 
   const [tab, setTab] = useState<SettingsTab>('general');
@@ -63,7 +65,7 @@ export function AdminSettings() {
         <p className="text-xs font-medium text-slate-500">
           Bellerue / <span className="font-semibold text-slate-800">Settings</span>
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Settings</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{tr('Settings')}</h1>
       </div>
 
       {/* Underline Tab Bar */}
@@ -82,7 +84,7 @@ export function AdminSettings() {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                {t.label}
+                {tr(t.label)}
               </button>
             );
           })}
@@ -304,13 +306,13 @@ export function AdminSettings() {
             onClick={resetForm}
             className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="submit"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#A6E234] px-5 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
           >
-            ✓ Save changes
+            ✓ {tr('Save changes')}
           </button>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   SearchIcon,
   UsersIcon,
 } from '../../../../components/common/Icons';
+import { useUiText } from '../../../../i18n/useUiText';
 import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { beDate } from '../../../../utils/date';
@@ -44,6 +45,7 @@ function MiniBars({ color }: { color: 'emerald' | 'amber' | 'violet' }) {
 }
 
 export function DriversList() {
+  const tr = useUiText();
   const [apiDrivers, setApiDrivers] = useState<ApiDriver[]>([]);
   const [operators, setOperators] = useState<ApiOperator[]>([]);
   const [loading, setLoading] = useState(true);
@@ -188,7 +190,7 @@ export function DriversList() {
             </Link>{' '}
             › <span className="text-slate-700">Drivers</span>
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Drivers</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{tr('Drivers')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">Manage all registered drivers across the platform.</p>
         </div>
 
@@ -351,16 +353,16 @@ export function DriversList() {
             <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
               <tr>
                 <th className="px-4 py-3.5">#</th>
-                <th className="px-4 py-3.5">Driver</th>
-                <th className="px-4 py-3.5">Phone</th>
-                <th className="px-4 py-3.5">Email</th>
-                <th className="px-4 py-3.5">Associated Operators</th>
-                <th className="px-4 py-3.5">Total Trips</th>
-                <th className="px-4 py-3.5">Total Earnings</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5">Verification</th>
-                <th className="px-4 py-3.5">Joined On</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5">{tr('Driver')}</th>
+                <th className="px-4 py-3.5">{tr('Phone')}</th>
+                <th className="px-4 py-3.5">{tr('Email')}</th>
+                <th className="px-4 py-3.5">{tr('Associated Operators')}</th>
+                <th className="px-4 py-3.5">{tr('Total Trips')}</th>
+                <th className="px-4 py-3.5">{tr('Total Earnings')}</th>
+                <th className="px-4 py-3.5">{tr('Status')}</th>
+                <th className="px-4 py-3.5">{tr('Verification')}</th>
+                <th className="px-4 py-3.5">{tr('Joined On')}</th>
+                <th className="px-4 py-3.5 text-right">{tr('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

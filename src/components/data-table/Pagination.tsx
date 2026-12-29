@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { ChevronDownIcon } from '../common/Icons';
 
 interface PaginationProps {
@@ -19,6 +20,7 @@ export function Pagination({
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50],
 }: PaginationProps) {
+  const tr = useUiText();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
   const start = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -27,9 +29,9 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3 text-xs text-slate-500">
       <span>
-        Showing <strong className="font-semibold text-slate-700">{start}</strong> to{' '}
-        <strong className="font-semibold text-slate-700">{end}</strong> of{' '}
-        <strong className="font-semibold text-slate-700">{total}</strong> {label}
+        {tr('Showing')} <strong className="font-semibold text-slate-700">{start}</strong> –{' '}
+        <strong className="font-semibold text-slate-700">{end}</strong> /{' '}
+        <strong className="font-semibold text-slate-700">{total}</strong> {tr(label)}
       </span>
 
       <div className="flex items-center gap-2">
@@ -84,7 +86,7 @@ export function Pagination({
             >
               {pageSizeOptions.map((size) => (
                 <option key={size} value={size}>
-                  {size} / page
+                  {size} / {tr('page')}
                 </option>
               ))}
             </select>

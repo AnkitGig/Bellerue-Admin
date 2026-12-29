@@ -10,6 +10,7 @@ import {
   SearchIcon,
 } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
+import { useUiText } from '../../../../i18n/useUiText';
 import { useData } from '../../../../store';
 import { useAuth } from '../../../../store/authStore';
 import type { TripStatus } from '../../../../types/common.types';
@@ -44,6 +45,7 @@ function TripStatusPill({ status }: { status: TripStatus }) {
 }
 
 export function TripsList() {
+  const tr = useUiText();
   const user = useAuth((s) => s.user);
   const d = useData();
   const isAdmin = user?.role === 'SUPER_ADMIN';
@@ -128,7 +130,7 @@ export function TripsList() {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Trips</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{tr('Trips')}</h1>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
@@ -151,7 +153,7 @@ export function TripsList() {
             onClick={exportCsv}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#A6E234] px-4 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
           >
-            ↓ Export CSV
+            ↓ {tr('Export CSV')}
           </button>
         </div>
       </div>
@@ -163,7 +165,7 @@ export function TripsList() {
             <CarIcon className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Total trips</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Total trips')}</p>
             <p className="text-2xl font-bold text-slate-900">{counts.total}</p>
           </div>
         </div>
@@ -173,7 +175,7 @@ export function TripsList() {
             <CheckCircleIcon className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Completed</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Completed')}</p>
             <p className="text-2xl font-bold text-slate-900">{counts.completed}</p>
           </div>
         </div>
@@ -183,7 +185,7 @@ export function TripsList() {
             <ClockIcon className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">In progress</p>
+            <p className="text-xs font-medium text-slate-500">{tr('In progress')}</p>
             <p className="text-2xl font-bold text-slate-900">{counts.inProgress}</p>
           </div>
         </div>
@@ -193,7 +195,7 @@ export function TripsList() {
             <span className="text-base font-bold leading-none">✕</span>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Cancelled</p>
+            <p className="text-xs font-medium text-slate-500">{tr('Cancelled')}</p>
             <p className="text-2xl font-bold text-slate-900">{counts.cancelled}</p>
           </div>
         </div>
@@ -285,13 +287,13 @@ export function TripsList() {
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="bg-[#EEF5F0] text-xs font-semibold text-slate-700">
               <tr>
-                <th className="px-4 py-3">Trip ID</th>
-                <th className="px-4 py-3">Driver / Operator</th>
-                <th className="px-4 py-3">Route</th>
-                <th className="px-4 py-3">Vehicle</th>
-                <th className="px-4 py-3">Fare</th>
-                <th className="px-4 py-3">Driver earnings</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">{tr('Trip ID')}</th>
+                <th className="px-4 py-3">{tr('Driver')} / {tr('Operator')}</th>
+                <th className="px-4 py-3">{tr('Route')}</th>
+                <th className="px-4 py-3">{tr('Vehicle')}</th>
+                <th className="px-4 py-3">{tr('Fare')}</th>
+                <th className="px-4 py-3">{tr('Driver earnings')}</th>
+                <th className="px-4 py-3">{tr('Status')}</th>
                 <th className="px-4 py-3 text-right" />
               </tr>
             </thead>

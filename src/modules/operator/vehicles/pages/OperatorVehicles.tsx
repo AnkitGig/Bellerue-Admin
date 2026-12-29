@@ -7,6 +7,7 @@ import {
   SearchIcon,
 } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
+import { useUiText } from '../../../../i18n/useUiText';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
 import type { Vehicle } from '../../../../types/common.types';
 import { operatorApi, type ApiAssignment } from '../../services/operatorApi';
@@ -27,6 +28,7 @@ function initials(name: string) {
 }
 
 export function OperatorVehicles() {
+  const tr = useUiText();
   const [baseRows, setBaseRows] = useState<Vehicle[]>([]);
   const [assignments, setAssignments] = useState<ApiAssignment[]>([]);
   const [companyName, setCompanyName] = useState('Operator');
@@ -154,7 +156,7 @@ export function OperatorVehicles() {
           <p className="text-xs font-medium text-slate-500">
             {myOperator?.name ?? 'Operator'} / <span className="font-semibold text-slate-800">Vehicles</span>
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Vehicles</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{tr('Vehicles')}</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -266,15 +268,15 @@ export function OperatorVehicles() {
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="bg-[#EEF5F0] text-xs font-semibold text-slate-700">
               <tr>
-                <th className="px-4 py-3">Image</th>
-                <th className="px-4 py-3">Registration No.</th>
-                <th className="px-4 py-3">Brand</th>
-                <th className="px-4 py-3">Model</th>
-                <th className="px-4 py-3">Driver</th>
-                <th className="px-4 py-3">Year</th>
-                <th className="px-4 py-3">Fuel Type</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{tr('Image')}</th>
+                <th className="px-4 py-3">{tr('Registration No.')}</th>
+                <th className="px-4 py-3">{tr('Brand')}</th>
+                <th className="px-4 py-3">{tr('Model')}</th>
+                <th className="px-4 py-3">{tr('Driver')}</th>
+                <th className="px-4 py-3">{tr('Year')}</th>
+                <th className="px-4 py-3">{tr('Fuel Type')}</th>
+                <th className="px-4 py-3">{tr('Status')}</th>
+                <th className="px-4 py-3 text-right">{tr('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

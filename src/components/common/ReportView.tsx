@@ -10,6 +10,7 @@ import {
   UsersIcon,
 } from '../common/Icons';
 import { Pagination } from '../data-table/Pagination';
+import { useUiText } from '../../i18n/useUiText';
 import { useData } from '../../store';
 import { beDate } from '../../utils/date';
 import { summarise } from '../../utils/revenue';
@@ -33,6 +34,7 @@ const REPORT_META: Record<string, { subtitle: string; icon: JSX.Element }> = {
 };
 
 export function ReportView({ types, operatorId }: { types: string[]; operatorId?: string }) {
+  const tr = useUiText();
   const d = useData();
   const availableTypes = useMemo(
     () => (types.includes('Documents') ? types : [...types, 'Documents']),
@@ -201,12 +203,12 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
         <p className="text-xs font-medium text-slate-500">
           Bellerue / <span className="font-semibold text-slate-800">Reports</span>
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Reports</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{tr('Reports')}</h1>
       </div>
 
       {/* Create Report Card */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-base font-bold text-slate-900">Create report</h2>
+        <h2 className="mb-4 text-base font-bold text-slate-900">{tr('Create report')}</h2>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {availableTypes.map((typeKey) => {
@@ -235,7 +237,7 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
                     {meta.icon}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">{typeKey}</p>
+                    <p className="text-sm font-bold text-slate-900">{tr(typeKey)}</p>
                     <p className="text-xs text-slate-500">{meta.subtitle}</p>
                   </div>
                 </div>
@@ -315,7 +317,7 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#A6E234] px-5 text-xs font-bold text-[#133A28] shadow-xs transition hover:bg-[#97d428]"
           >
             <FileTextIcon className="h-4 w-4" />
-            Generate report
+            {tr('Generate report')}
           </button>
         </div>
       </div>
@@ -323,7 +325,7 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
       {/* Report History Card */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <h2 className="text-base font-bold text-slate-900">Report history</h2>
+          <h2 className="text-base font-bold text-slate-900">{tr('Report history')}</h2>
           <div className="relative w-full sm:w-64">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -374,7 +376,7 @@ export function ReportView({ types, operatorId }: { types: string[]; operatorId?
                       onClick={() => downloadItem(item)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-[#133A28]"
                     >
-                      ↓ Download
+                      ↓ {tr('Download')}
                     </button>
                   </td>
                 </tr>
