@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../../../app/router/paths';
 import {
@@ -7,10 +7,10 @@ import {
   MapPinIcon,
 } from '../../../../components/common/Icons';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
-import { useAuth } from '../../../../store/authStore';
+import type { Operator } from '../../../../types/common.types';
 import { CompanyDocuments } from '../components/CompanyDocuments';
 import { CompanyInformation } from '../components/CompanyInformation';
+import { operatorApi } from '../../services/operatorApi';
 
 function initials(name: string) {
   return name
@@ -22,15 +22,47 @@ function initials(name: string) {
 }
 
 export function CompanyProfile() {
-  const id = useAuth((s) => s.user?.operatorId);
-  const operator = useData((s) => s.operators.find((o) => o.id === id));
-  const allDocuments = useData((s) => s.documents);
-  const documents = useMemo(
-    () => allDocuments.filter((d) => d.operatorId === id && !d.vehicleId && !d.driverId),
-    [allDocuments, id]
-  );
+  const [operator, setOperator] = useState<(Operator & { documents?: any[] }) | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  if (!operator) return null;
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    operatorApi
+      .getCompany()
+      .then((data) => {
+        if (active) setOperator(data);
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load company profile from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Loading company profile...
+      </div>
+    );
+  }
+
+  if (loadError || !operator) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-rose-600">
+        {loadError || 'Company profile not found.'}
+      </div>
+    );
+  }
+
+  const docCount = operator.documents?.length ?? 0;
 
   return (
     <div className="space-y-6">
@@ -89,7 +121,7 @@ export function CompanyProfile() {
           </div>
           <p className="mt-2.5 text-xs font-semibold text-slate-800">Operator ID: {operator.id}</p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {documents.length} company {documents.length === 1 ? 'document' : 'documents'}
+            {docCount} company {docCount === 1 ? 'document' : 'documents'}
           </p>
         </div>
       </div>

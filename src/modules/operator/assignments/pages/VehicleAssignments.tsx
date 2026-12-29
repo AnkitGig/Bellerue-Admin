@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
@@ -10,10 +10,9 @@ import {
 } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
 import { useUiText } from '../../../../i18n/useUiText';
-import { useData } from '../../../../store';
-import { useAuth } from '../../../../store/authStore';
+import type { Vehicle } from '../../../../types/common.types';
 import { beDate, today } from '../../../../utils/date';
-import { assignmentService } from '../services/assignmentService';
+import { operatorApi, type ApiAssignment, type ApiMembership } from '../../services/operatorApi';
 
 function initials(name: string) {
   return name
@@ -26,8 +25,6 @@ function initials(name: string) {
 
 export function VehicleAssignments() {
   const tr = useUiText();
-  const operatorId = useAuth((s) => s.user?.operatorId) ?? '';
-  const d = useData();
   const [form, setForm] = useState({ driverId: '', vehicleId: '', start: today(), end: '' });
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
@@ -36,42 +33,68 @@ export function VehicleAssignments() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const approvedDrivers = useMemo(
-    () => d.memberships.filter((m) => m.operatorId === operatorId && m.status === 'APPROVED'),
-    [d.memberships, operatorId]
-  );
+  const [allAssignments, setAllAssignments] = useState<ApiAssignment[]>([]);
+  const [approvedDrivers, setApprovedDrivers] = useState<ApiMembership[]>([]);
+  const [approvedVehicles, setApprovedVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const approvedVehicles = useMemo(
-    () => d.vehicles.filter((v) => v.operatorId === operatorId && v.status === 'APPROVED'),
-    [d.vehicles, operatorId]
-  );
+  const fetchAll = () => {
+    setLoading(true);
+    Promise.all([
+      operatorApi.getAssignments({ page: 1, limit: 100 }),
+      operatorApi.getDriverRequests({ page: 1, limit: 100, status: 'APPROVED' }),
+      operatorApi.getVehicles({ page: 1, limit: 100, status: 'APPROVED' }),
+    ])
+      .then(([aRes, dRes, vRes]) => {
+        setAllAssignments(Array.isArray(aRes.data) ? aRes.data : []);
+        setApprovedDrivers(Array.isArray(dRes.data) ? dRes.data : []);
+        setApprovedVehicles(Array.isArray(vRes.data) ? vRes.data : []);
+      })
+      .catch(() => {
+        toast.error('Failed to load assignments.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
 
-  const nameOf = (id: string) => d.drivers.find((x) => x.id === id)?.name ?? '';
-  const vehicleOf = (id: string) => d.vehicles.find((x) => x.id === id);
+  useEffect(() => {
+    fetchAll();
+  }, []);
+
+  const nameOf = (driverId: string) =>
+    approvedDrivers.find((m) => m.driverId === driverId)?.driver.user.name ??
+    allAssignments.find((a) => a.driverId === driverId)?.driver.user.name ??
+    '';
+
+  const vehicleOf = (vehicleId: string) =>
+    approvedVehicles.find((v) => v.id === vehicleId) ??
+    allAssignments.find((a) => a.vehicleId === vehicleId)?.vehicle;
 
   const history = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return d.assignments
-      .filter((a) => a.operatorId === operatorId)
+    return allAssignments
+      .map((a) => ({
+        ...a,
+        start: a.start.slice(0, 10),
+        end: a.end ? a.end.slice(0, 10) : '',
+      }))
       .filter((a) => {
         if (!q) return true;
-        const drvName = nameOf(a.driverId);
-        const plate = vehicleOf(a.vehicleId)?.plate ?? '';
-        const model = vehicleOf(a.vehicleId)?.model ?? '';
-        return `${drvName} ${plate} ${model}`.toLowerCase().includes(q);
+        return `${a.driver.user.name} ${a.vehicle.plate} ${a.vehicle.model}`.toLowerCase().includes(q);
       })
       .sort((a, b) => {
-        const na = nameOf(a.driverId);
-        const nb = nameOf(b.driverId);
+        const na = a.driver.user.name;
+        const nb = b.driver.user.name;
         return sortAsc ? na.localeCompare(nb) : nb.localeCompare(na);
       });
-  }, [d.assignments, d.drivers, d.vehicles, operatorId, search, sortAsc]);
+  }, [allAssignments, search, sortAsc]);
 
   const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paged = useMemo(
     () => history.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [history, safePage]
+    [history, safePage, pageSize]
   );
 
   const activeCount = useMemo(
@@ -83,26 +106,46 @@ export function VehicleAssignments() {
     e.preventDefault();
     setIsError(false);
     try {
-      const res = await assignmentService.assign({ ...form, operatorId });
-      setMessage(res.message);
-      toast.success(res.message);
-      setForm({ driverId: '', vehicleId: '', start: today(), end: '' });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Request failed';
+      await assignmentServiceFallback();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Request failed';
       setIsError(true);
       setMessage(msg);
       toast.error(msg);
     }
   };
 
+  const assignmentServiceFallback = async () => {
+    await operatorApi.assignVehicle({
+      driverId: form.driverId,
+      vehicleId: form.vehicleId,
+      start: form.start,
+      end: form.end || null,
+    });
+    setMessage('Vehicle assigned');
+    toast.success('Vehicle assigned');
+    setForm({ driverId: '', vehicleId: '', start: today(), end: '' });
+    fetchAll();
+  };
+
   const handleEnd = async (id: string) => {
-    const res = await assignmentService.end(id);
-    toast.success(res.message);
+    try {
+      await operatorApi.endAssignment(id);
+      toast.success('Assignment ended');
+      fetchAll();
+    } catch {
+      toast.error('Failed to end assignment.');
+    }
   };
 
   const handleCancel = async (id: string) => {
-    const res = await assignmentService.cancel(id);
-    toast.success(res.message);
+    try {
+      await operatorApi.cancelAssignment(id);
+      toast.success('Scheduled assignment cancelled');
+      fetchAll();
+    } catch {
+      toast.error('Failed to cancel assignment.');
+    }
   };
 
   const exportCsv = () => {
@@ -296,7 +339,13 @@ export function VehicleAssignments() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paged.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading assignments...
+                  </td>
+                </tr>
+              ) : paged.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
                     No assignments found.

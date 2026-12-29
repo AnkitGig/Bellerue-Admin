@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -8,10 +8,8 @@ import {
 } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
-import { useAuth } from '../../../../store/authStore';
 import type { Vehicle } from '../../../../types/common.types';
-import { vehicleService } from '../../../super-admin/vehicles/services/vehicleService';
+import { operatorApi, type ApiAssignment } from '../../services/operatorApi';
 
 function splitBrandModel(fullModel: string) {
   const parts = fullModel.trim().split(/\s+/);
@@ -29,8 +27,11 @@ function initials(name: string) {
 }
 
 export function OperatorVehicles() {
-  const user = useAuth((s) => s.user);
-  const { vehicles, operators, assignments, drivers } = useData();
+  const [baseRows, setBaseRows] = useState<Vehicle[]>([]);
+  const [assignments, setAssignments] = useState<ApiAssignment[]>([]);
+  const [companyName, setCompanyName] = useState('Operator');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const [search, setSearch] = useState('');
   const [fuelFilter, setFuelFilter] = useState('ALL');
@@ -40,22 +41,40 @@ export function OperatorVehicles() {
   const [pageSize, setPageSize] = useState(10);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-  const baseRows = useMemo(
-    () => vehicles.filter((v) => v.operatorId === user?.operatorId),
-    [vehicles, user?.operatorId]
-  );
+  const loadData = () => {
+    setLoading(true);
+    setLoadError('');
+    Promise.all([
+      operatorApi.getVehicles({ page: 1, limit: 100 }),
+      operatorApi.getAssignments({ page: 1, limit: 100 }).catch(() => ({ data: [] as ApiAssignment[] })),
+      operatorApi.getCompany().catch(() => null),
+    ])
+      .then(([vRes, aRes, cRes]) => {
+        setBaseRows(Array.isArray(vRes.data) ? vRes.data : []);
+        setAssignments(Array.isArray(aRes.data) ? aRes.data : []);
+        if (cRes?.name) setCompanyName(cRes.name);
+      })
+      .catch(() => {
+        setLoadError('Failed to load vehicles from server.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
 
-  const myOperator = operators.find((o) => o.id === user?.operatorId);
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const myOperator = { name: companyName };
   const fuelTypes = useMemo(() => Array.from(new Set(baseRows.map((v) => v.fuel))), [baseRows]);
 
   const assignedMap = useMemo(
     () =>
       new Map(
-        assignments
-          .filter((a) => a.operatorId === user?.operatorId)
-          .map((a) => [a.vehicleId, drivers.find((d) => d.id === a.driverId)])
+        assignments.map((a) => [a.vehicleId, { name: a.driver.user.name }])
       ),
-    [assignments, drivers, user?.operatorId]
+    [assignments]
   );
 
   const availabilityOf = (v: Vehicle) => {
@@ -90,13 +109,15 @@ export function OperatorVehicles() {
     [filtered, safePage, pageSize]
   );
 
-  const remove = (v: Vehicle) => {
+  const remove = async (v: Vehicle) => {
     setOpenMenuId(null);
-    if (window.confirm(`Delete vehicle ${v.plate}?`)) {
-      vehicleService.remove(v.id, v.operatorId).then(
-        (r) => toast.success(r.message),
-        (e: Error) => toast.error(e.message)
-      );
+    if (!window.confirm(`Delete vehicle ${v.plate}?`)) return;
+    try {
+      await operatorApi.deleteVehicle(v.id);
+      setBaseRows((prev) => prev.filter((x) => x.id !== v.id));
+      toast.success('Vehicle deleted');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to delete vehicle.');
     }
   };
 
@@ -257,7 +278,19 @@ export function OperatorVehicles() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paged.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading vehicles...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : paged.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">
                     No vehicles match the current filters.

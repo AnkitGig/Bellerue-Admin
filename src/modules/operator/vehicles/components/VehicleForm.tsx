@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ImageUpload } from '../../../../components/forms/ImageUpload';
-import { vehicleService } from '../../../super-admin/vehicles/services/vehicleService';
+import { operatorApi } from '../../services/operatorApi';
 import { vehicleSchema, type VehicleValues } from '../schemas/vehicleSchema';
 import type { Vehicle } from '../../../../types/common.types';
 const fields: [keyof VehicleValues, string, string][] = [
@@ -18,8 +18,25 @@ export function VehicleForm({ initial }: { initial: Vehicle }) {
   const [image, setImage] = useState(initial.image);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<VehicleValues>({ resolver: zodResolver(vehicleSchema), defaultValues: initial as Partial<VehicleValues> });
   const submit = handleSubmit(async (values) => {
-    try { toast.success((await vehicleService.save({ ...initial, ...values, image })).message); navigate('/operator/vehicles'); }
-    catch (e) { toast.error(e instanceof Error ? e.message : 'Request failed'); }
+    try {
+      await operatorApi.createVehicle({
+        plate: values.plate,
+        model: values.model,
+        fuel: values.fuel,
+        year: Number(values.year),
+        seats: Number(values.seats),
+        vehicleType: values.vehicleType,
+        colour: values.colour,
+        insurer: values.insurer,
+        policyNo: values.policyNo,
+        image,
+      });
+      toast.success('Vehicle submitted for approval');
+      navigate('/operator/vehicles');
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || (e instanceof Error ? e.message : 'Request failed');
+      toast.error(msg);
+    }
   });
   return (
     <form onSubmit={submit} noValidate className="max-w-md space-y-3 text-sm">

@@ -1,15 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
 import { SearchIcon } from '../../../../components/common/Icons';
 import { Pagination } from '../../../../components/data-table/Pagination';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
-import { useAuth } from '../../../../store/authStore';
-import type { Membership, Status } from '../../../../types/common.types';
+import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
-import { driverRequestService } from '../../driver-requests/services/driverRequestService';
+import { operatorApi, type ApiMembership } from '../../services/operatorApi';
 
 function initials(name: string) {
   return name
@@ -29,25 +27,38 @@ const TABS: { key: string; label: string }[] = [
 ];
 
 export function MyDrivers({ requests = false }: { requests?: boolean }) {
-  const operatorId = useAuth((s) => s.user?.operatorId);
-  const d = useData();
+  const [operatorMemberships, setOperatorMemberships] = useState<ApiMembership[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [tab, setTab] = useState('ALL');
   const [search, setSearch] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
-  const [reasonModal, setReasonModal] = useState<{ membership: Membership; status: Status; title: string } | null>(null);
+  const [reasonModal, setReasonModal] = useState<{ membership: ApiMembership; status: Status; title: string } | null>(null);
   const [reasonText, setReasonText] = useState('');
   const [pageSize, setPageSize] = useState(10);
 
-  // Only this operator's memberships and trips are read.
-  const operatorMemberships = useMemo(
-    () => d.memberships.filter((m) => m.operatorId === operatorId),
-    [d.memberships, operatorId]
-  );
-
-  const driverOf = (driverId: string) => d.drivers.find((x) => x.id === driverId);
-  const tripsOf = (driverId: string) =>
-    d.trips.filter((t) => t.operatorId === operatorId && t.driverId === driverId && t.status === 'COMPLETED');
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    operatorApi
+      .getDriverRequests({ page: 1, limit: 100 })
+      .then((res) => {
+        if (active && Array.isArray(res.data)) {
+          setOperatorMemberships(res.data);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load driver requests from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const counts = useMemo(
     () => ({
@@ -66,26 +77,32 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
       .filter((m) => (requests ? tab === 'ALL' || m.status === tab : m.status === 'APPROVED'))
       .filter((m) => {
         if (!q) return true;
-        const drv = driverOf(m.driverId);
-        return `${drv?.name ?? ''} ${drv?.phone ?? ''}`.toLowerCase().includes(q);
+        return `${m.driver.user.name} ${m.driver.user.phone ?? ''}`.toLowerCase().includes(q);
       })
       .sort((a, b) => {
-        const na = driverOf(a.driverId)?.name ?? '';
-        const nb = driverOf(b.driverId)?.name ?? '';
+        const na = a.driver.user.name;
+        const nb = b.driver.user.name;
         return sortAsc ? na.localeCompare(nb) : nb.localeCompare(na);
       });
-  }, [operatorMemberships, requests, tab, search, sortAsc, d.drivers]);
+  }, [operatorMemberships, requests, tab, search, sortAsc]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paged = useMemo(
     () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [rows, safePage]
+    [rows, safePage, pageSize]
   );
 
-  const updateStatus = async (m: Membership, status: Status, reason?: string) => {
-    const res = await driverRequestService.setStatus(m.id, status, reason);
-    toast.success(res.message);
+  const updateStatus = async (m: ApiMembership, status: Status, reason?: string) => {
+    try {
+      await operatorApi.updateDriverRequestStatus(m.id, status, reason);
+      setOperatorMemberships((prev) =>
+        prev.map((x) => (x.id === m.id ? { ...x, status, reason } : x))
+      );
+      toast.success(`Request updated to ${status.replace('_', ' ')}`);
+    } catch {
+      toast.error('Failed to update request status.');
+    }
   };
 
   const submitReason = () => {
@@ -99,21 +116,17 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
   };
 
   const exportCsv = () => {
-    const header = ['Name', 'Phone', 'Licence expiry', 'Completed trips', 'Earnings', 'Status'];
-    const lines = rows.map((m) => {
-      const drv = driverOf(m.driverId);
-      const t = tripsOf(m.driverId);
-      return [
-        drv?.name ?? '',
-        drv?.phone ?? '',
-        drv?.licenceExpiry ?? '',
-        String(t.length),
-        eur(t.reduce((s, x) => s + x.driverEarning, 0)),
+    const header = ['Name', 'Phone', 'Licence expiry', 'Status'];
+    const lines = rows.map((m) =>
+      [
+        m.driver.user.name,
+        m.driver.user.phone ?? '',
+        m.driver.licenceExpiry ?? '',
         m.status,
       ]
         .map((c) => `"${c.replace(/"/g, '""')}"`)
-        .join(',');
-    });
+        .join(',')
+    );
     const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -227,7 +240,19 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paged.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={requests ? 8 : 7} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={requests ? 8 : 7} className="px-4 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : paged.length === 0 ? (
                 <tr>
                   <td colSpan={requests ? 8 : 7} className="px-4 py-10 text-center text-sm text-slate-500">
                     No records found.
@@ -235,9 +260,11 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                 </tr>
               ) : (
                 paged.map((m, idx) => {
-                  const drv = driverOf(m.driverId);
-                  const doneTrips = tripsOf(m.driverId);
-                  const earnings = doneTrips.reduce((s, t) => s + t.driverEarning, 0);
+                  const drv = {
+                    name: m.driver.user.name,
+                    phone: m.driver.user.phone,
+                    licenceExpiry: m.driver.licenceExpiry,
+                  };
                   const detailUrl = requests
                     ? `/operator/driver-requests/${m.id}`
                     : `/operator/drivers/${m.driverId}`;
@@ -253,15 +280,15 @@ export function MyDrivers({ requests = false }: { requests?: boolean }) {
                           className="flex items-center gap-2.5 font-semibold text-[#133A28] underline-offset-2 hover:underline"
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F1E8] text-xs font-bold text-[#133A28]">
-                            {initials(drv?.name ?? m.driverId)}
+                            {initials(drv.name)}
                           </span>
-                          <span>{drv?.name ?? m.driverId}</span>
+                          <span>{drv.name}</span>
                         </Link>
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">{drv?.phone ?? '—'}</td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">{drv?.licenceExpiry ?? '—'}</td>
-                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-800">{doneTrips.length}</td>
-                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-900">{eur(earnings)}</td>
+                      <td className="px-4 py-3.5 text-xs text-slate-700">{drv.phone ?? '—'}</td>
+                      <td className="px-4 py-3.5 text-xs text-slate-700">{drv.licenceExpiry ?? '—'}</td>
+                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-800">0</td>
+                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-900">{eur(0)}</td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={m.status} />
                       </td>

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { paths } from '../../../../app/router/paths';
 import {
   CalendarIcon,
@@ -11,11 +11,10 @@ import {
   UsersIcon,
 } from '../../../../components/common/Icons';
 import { StatusBadge } from '../../../../components/common/StatusBadge';
-import { useData } from '../../../../store';
-import { useAuth } from '../../../../store/authStore';
+import type { Vehicle } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { beDate } from '../../../../utils/date';
-import { OperatorDocuments } from '../../../super-admin/operators/components/OperatorDocuments';
+import { operatorApi } from '../../services/operatorApi';
 
 type VehicleTab = 'overview' | 'documents' | 'assignments' | 'trips' | 'activity';
 
@@ -27,42 +26,76 @@ function splitBrandModel(fullModel: string) {
 
 export function OperatorVehicleDetails() {
   const { id } = useParams();
-  const user = useAuth((s) => s.user);
-  const { vehicles, operators, documents, assignments, drivers, trips } = useData();
   const [activeTab, setActiveTab] = useState<VehicleTab>('overview');
+  const [v, setV] = useState<(Vehicle & { operator?: { name: string }; documents?: any[]; assignments?: any[]; trips?: any[] }) | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const v = vehicles.find((x) => x.id === id && x.operatorId === user?.operatorId);
-  const operator = useMemo(
-    () => (v ? operators.find((o) => o.id === v.operatorId) : undefined),
-    [operators, v]
-  );
-  const vehicleDocs = useMemo(
-    () => (v ? documents.filter((d) => d.operatorId === v.operatorId && d.vehicleId === v.id) : []),
-    [documents, v]
-  );
-  const vehicleAssignments = useMemo(
-    () => (v ? assignments.filter((a) => a.vehicleId === v.id && a.operatorId === v.operatorId) : []),
-    [assignments, v]
-  );
-  const vehicleTrips = useMemo(
-    () => (v ? trips.filter((t) => t.vehicleId === v.id && t.operatorId === v.operatorId) : []),
-    [trips, v]
-  );
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    operatorApi
+      .getVehicleById(id)
+      .then((data) => {
+        if (active) setV(data);
+      })
+      .catch(() => {
+        if (active) {
+          setLoadError('Vehicle not found.');
+          setV(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
-  if (!v) return <Navigate to={paths.operator.vehicles} replace />;
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Loading vehicle details...
+      </div>
+    );
+  }
 
+  if (loadError || !v) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+        <p className="text-sm font-medium text-rose-600">{loadError || 'Vehicle not found.'}</p>
+        <Link
+          to={paths.operator.vehicles}
+          className="mt-4 inline-flex items-center rounded-xl bg-[#133A28] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0f2f20]"
+        >
+          ← Back to Vehicles
+        </Link>
+      </div>
+    );
+  }
+
+  const operator = v.operator;
+  const vehicleDocs = v.documents ?? [];
+  const vehicleAssignments = v.assignments ?? [];
+  const vehicleTrips = v.trips ?? [];
   const { brand, model } = splitBrandModel(v.model);
 
   const activityItems = [
-    ...vehicleAssignments.slice(0, 2).map((a) => {
-      const driverName = drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId;
-      return { time: `${beDate(a.start)} 09:00`, text: `Assigned to driver ${driverName}` };
-    }),
-    ...vehicleDocs.slice(0, 2).map((d) => ({
-      time: `${beDate(d.uploaded)} 11:15`,
+    ...vehicleAssignments.slice(0, 2).map((a: any) => ({
+      time: a.start ? beDate(String(a.start).slice(0, 10)) : '—',
+      text: `Assigned to driver ${a.driverId}`,
+    })),
+    ...vehicleDocs.slice(0, 2).map((d: any) => ({
+      time: d.uploadedAt ? beDate(String(d.uploadedAt).slice(0, 10)) : '—',
       text: `${d.type} (${d.name}) uploaded — ${d.status}`,
     })),
-    { time: '10/01/2026 10:00', text: `Vehicle ${v.plate} added to ${operator?.name ?? 'fleet'}` },
+    { time: '—', text: `Vehicle ${v.plate} added to ${operator?.name ?? 'fleet'}` },
   ];
 
   const tabs: { key: VehicleTab; label: string; badge?: number; icon: JSX.Element }[] = [
@@ -264,24 +297,21 @@ export function OperatorVehicleDetails() {
                 <p className="text-xs text-slate-500">No driver assignments recorded for this vehicle.</p>
               ) : (
                 <ul className="space-y-3 text-xs">
-                  {vehicleAssignments.map((a, idx) => {
-                    const driverName = drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId;
-                    return (
-                      <li key={a.id} className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {idx === 0 ? 'Current Assignment' : 'Previous Assignment'}
-                          </p>
-                          <p className="text-slate-500">
-                            Driver: {driverName} | {beDate(a.start)} – {a.end ? beDate(a.end) : 'Present'}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          {idx === 0 ? 'Active' : 'Completed'}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {vehicleAssignments.map((a: any, idx: number) => (
+                    <li key={a.id} className="flex items-center justify-between">
+                      <div>
+                        <p className="font-semibold text-slate-900">
+                          {idx === 0 ? 'Current Assignment' : 'Previous Assignment'}
+                        </p>
+                        <p className="text-slate-500">
+                          Driver: {a.driverId} | {a.start ? beDate(String(a.start).slice(0, 10)) : '—'} – {a.end ? beDate(String(a.end).slice(0, 10)) : 'Present'}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        {idx === 0 ? 'Active' : 'Completed'}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>
@@ -291,8 +321,22 @@ export function OperatorVehicleDetails() {
 
       {activeTab === 'documents' && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-base font-bold text-slate-900">Vehicle Documents</h3>
-          <OperatorDocuments operatorId={v.operatorId} vehicleId={v.id} />
+          <h3 className="mb-4 text-base font-bold text-slate-900">Vehicle Documents ({vehicleDocs.length})</h3>
+          {vehicleDocs.length === 0 ? (
+            <p className="text-sm text-slate-500">No documents uploaded for this vehicle yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {vehicleDocs.map((doc: any) => (
+                <li key={doc.id} className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="font-semibold text-slate-900">{doc.type}</p>
+                    <p className="text-xs text-slate-500">{doc.name}</p>
+                  </div>
+                  <StatusBadge status={doc.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -311,13 +355,11 @@ export function OperatorVehicleDetails() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {vehicleAssignments.map((a) => (
+                {vehicleAssignments.map((a: any) => (
                   <tr key={a.id}>
-                    <td className="py-3 font-semibold text-slate-900">
-                      {drivers.find((d) => d.id === a.driverId)?.name ?? a.driverId}
-                    </td>
-                    <td className="py-3 text-slate-600">{beDate(a.start)}</td>
-                    <td className="py-3 text-slate-600">{a.end ? beDate(a.end) : 'Present'}</td>
+                    <td className="py-3 font-semibold text-slate-900">{a.driverId}</td>
+                    <td className="py-3 text-slate-600">{a.start ? beDate(String(a.start).slice(0, 10)) : '—'}</td>
+                    <td className="py-3 text-slate-600">{a.end ? beDate(String(a.end).slice(0, 10)) : 'Present'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -343,12 +385,12 @@ export function OperatorVehicleDetails() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {vehicleTrips.map((t) => (
+                {vehicleTrips.map((t: any) => (
                   <tr key={t.id}>
-                    <td className="py-3 font-semibold text-slate-900">{t.id}</td>
+                    <td className="py-3 font-semibold text-slate-900">{t.code ?? t.id}</td>
                     <td className="py-3 text-slate-700">{t.pickup} → {t.destination}</td>
-                    <td className="py-3 text-slate-600">{beDate(t.date)}</td>
-                    <td className="py-3 font-medium text-slate-900">{eur(t.amount)}</td>
+                    <td className="py-3 text-slate-600">{t.tripDate ? beDate(String(t.tripDate).slice(0, 10)) : '—'}</td>
+                    <td className="py-3 font-medium text-slate-900">{eur(Number(t.amount || 0))}</td>
                     <td className="py-3 text-right">
                       <Link to={`/operator/trips/${t.id}`} className="text-xs font-semibold text-[#133A28] hover:underline">
                         View →

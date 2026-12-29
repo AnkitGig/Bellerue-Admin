@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { ImageUpload } from '../../../../components/forms/ImageUpload';
 import { useUiText } from '../../../../i18n/useUiText';
 import type { Operator } from '../../../../types/common.types';
-import { operatorService } from '../../../super-admin/operators/services/operatorService';
+import { operatorApi } from '../../services/operatorApi';
 
 type Field =
   | 'name'
@@ -44,9 +44,27 @@ export function CompanyInformation({ operator }: { operator: Operator }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await operatorService.updateProfile(form);
-      setMessage(res.message);
-      toast.success(res.message);
+      await operatorApi.updateCompany({
+        name: form.name,
+        contact: form.contact,
+        email: form.email,
+        phone: form.phone,
+        vat: form.vat,
+        regNo: form.regNo,
+        address: form.address,
+        postalCode: form.postalCode,
+        city: form.city,
+        country: form.country,
+        website: form.website,
+        description: form.description,
+        logo: form.logo,
+      });
+      setMessage('Profile saved');
+      toast.success('Profile saved');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Failed to save profile.';
+      setMessage(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
