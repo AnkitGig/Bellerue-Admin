@@ -200,7 +200,11 @@ export function LoginPage() {
               <p className="pt-1 text-center text-xs text-slate-600">
                 New operator?{' '}
                 <Link to="/register" className="font-semibold text-[#133A28] underline">
-                  Register your operator account
+                  Register operator
+                </Link>{' '}
+                · Driver?{' '}
+                <Link to="/driver-register" className="font-semibold text-[#133A28] underline">
+                  Become a driver
                 </Link>
               </p>
             </div>

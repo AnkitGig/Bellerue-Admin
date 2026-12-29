@@ -5,6 +5,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { paths } from './paths';
 import { LoginPage } from '../../modules/auth/pages/LoginPage';
 import { OperatorRegisterPage } from '../../modules/auth/pages/OperatorRegisterPage';
+import { DriverRegisterPage } from '../../modules/auth/pages/DriverRegisterPage';
 import { AdminDashboard } from '../../modules/super-admin/dashboard/pages/AdminDashboard';
 import { OperatorsList } from '../../modules/super-admin/operators/pages/OperatorsList';
 import { OperatorRequests } from '../../modules/super-admin/operators/pages/OperatorRequests';
@@ -37,6 +38,7 @@ import { RequestDetails } from '../../modules/operator/driver-requests/pages/Req
 export const router = createBrowserRouter([
   { path: paths.login, element: <LoginPage /> },
   { path: paths.register, element: <OperatorRegisterPage /> },
+  { path: paths.driverRegister, element: <DriverRegisterPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { element: <ProtectedRoute role="SUPER_ADMIN" />, children: [
