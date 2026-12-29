@@ -76,7 +76,7 @@ export const operatorApi = {
     return res.data.data;
   },
 
-  async createVehicle(data: Omit<Vehicle, 'id' | 'operatorId' | 'status'>) {
+  async createVehicle(data: Omit<Vehicle, 'id' | 'operatorId' | 'status'> & { categoryId?: string | null }) {
     const res = await api.post<{ success: boolean; data: Vehicle }>(endpoints.operator.vehicles, data);
     return res.data.data;
   },
