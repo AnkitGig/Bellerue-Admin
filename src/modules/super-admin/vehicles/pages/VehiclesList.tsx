@@ -431,59 +431,52 @@ export function VehiclesList() {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {isAdmin ? (
-                            <>
-                              <Link
-                                to={`/admin/vehicles/${v.id}`}
-                                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-[#133A28]"
+                            <div className="relative">
+                              <button
+                                type="button"
+                                aria-label={`Actions for ${v.plate}`}
+                                onClick={() => setOpenMenuId(openMenuId === v.id ? null : v.id)}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                               >
-                                View
-                              </Link>
-                              <Link
-                                to={`/admin/vehicles/${v.id}`}
-                                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-[#133A28]"
-                              >
-                                Details
-                              </Link>
-                              <div className="relative">
-                                <button
-                                  type="button"
-                                  aria-label={`Actions for ${v.plate}`}
-                                  onClick={() => setOpenMenuId(openMenuId === v.id ? null : v.id)}
-                                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                                >
-                                  ⋯
-                                </button>
-                                {openMenuId === v.id && (
-                                  <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleStatus(v, 'APPROVED')}
-                                      className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-                                    >
-                                      ✓ Approve Vehicle
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleStatus(v, 'UNDER_REVIEW')}
-                                      className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
-                                    >
-                                      Mark Under Review
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenMenuId(null);
-                                        setRejectTarget(v);
-                                        setRejectReason('');
-                                      }}
-                                      className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
-                                    >
-                                      ✕ Reject Vehicle
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </>
+                                ⋮
+                              </button>
+                              {openMenuId === v.id && (
+                                <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
+                                  <Link
+                                    to={`/admin/vehicles/${v.id}`}
+                                    onClick={() => setOpenMenuId(null)}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-xs font-semibold text-[#133A28] hover:bg-slate-50"
+                                  >
+                                    View Details
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStatus(v, 'APPROVED')}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                                  >
+                                    ✓ Approve Vehicle
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStatus(v, 'UNDER_REVIEW')}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                  >
+                                    Mark Under Review
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setRejectTarget(v);
+                                      setRejectReason('');
+                                    }}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+                                  >
+                                    ✕ Reject Vehicle
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           ) : (
                             <>
                               <Link

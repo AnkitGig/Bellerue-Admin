@@ -5,7 +5,6 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   ChevronDownIcon,
-  ClockIcon,
   FileTextIcon,
   MapPinIcon,
   UsersIcon,
@@ -38,7 +37,6 @@ export function OperatorRequests() {
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('PENDING');
   const [rangeFilter, setRangeFilter] = useState<'30d' | '7d' | 'all'>('30d');
-  const [selectedId, setSelectedId] = useState<string>('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Operator | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -80,16 +78,6 @@ export function OperatorRequests() {
     () => operators.filter((o) => o.status === activeTab),
     [operators, activeTab]
   );
-
-  const selected = useMemo(
-    () => filtered.find((o) => o.id === selectedId) ?? filtered[0] ?? operators[0] ?? null,
-    [filtered, selectedId, operators]
-  );
-
-  const selectedDocs = useMemo(() => {
-    if (!selected) return [];
-    return documents.filter((d) => d.operatorId === selected.id && !d.vehicleId && !d.driverId);
-  }, [documents, selected]);
 
   const handleStatusChange = async (op: Operator, status: Status, reason?: string) => {
     setOpenMenuId(null);
@@ -208,8 +196,8 @@ export function OperatorRequests() {
       </div>
 
       {/* Requests Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
@@ -245,7 +233,6 @@ export function OperatorRequests() {
                 filtered.map((op, idx) => {
                   const opDocs = documents.filter((d) => d.operatorId === op.id && !d.vehicleId && !d.driverId);
                   const docCount = op._count?.documents ?? opDocs.length;
-                  const isSelected = selected?.id === op.id;
                   const docStatus = op.status === 'APPROVED'
                     ? 'Verified'
                     : op.status === 'REJECTED'
@@ -255,10 +242,7 @@ export function OperatorRequests() {
                   return (
                     <tr
                       key={op.id}
-                      onClick={() => setSelectedId(op.id)}
-                      className={`cursor-pointer transition ${
-                        isSelected ? 'bg-[#F3F8F5]' : 'hover:bg-slate-50/70'
-                      }`}
+                      className="transition hover:bg-slate-50/70"
                     >
                       <td className="px-4 py-4 font-medium text-slate-600">
                         {String(idx + 1).padStart(3, '0')}
@@ -319,36 +303,7 @@ export function OperatorRequests() {
                         <StatusBadge status={op.status} />
                       </td>
                       <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-2">
-                          <Link
-                            to={`/admin/operators/${op.id}`}
-                            className="rounded-lg bg-[#133A28] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0f2f20]"
-                          >
-                            View Details
-                          </Link>
-                          <div className="flex flex-col gap-1">
-                            {op.status !== 'APPROVED' && (
-                              <button
-                                type="button"
-                                onClick={() => handleStatusChange(op, 'APPROVED')}
-                                className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                              >
-                                ✓ Approve
-                              </button>
-                            )}
-                            {op.status !== 'REJECTED' && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setRejectTarget(op);
-                                  setRejectReason('');
-                                }}
-                                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
-                              >
-                                ✕ Reject
-                              </button>
-                            )}
-                          </div>
+                        <div className="flex items-center justify-end">
                           <div className="relative">
                             <button
                               type="button"
@@ -359,7 +314,23 @@ export function OperatorRequests() {
                               ⋮
                             </button>
                             {openMenuId === op.id && (
-                              <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
+                              <div className="absolute right-0 z-30 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
+                                <Link
+                                  to={`/admin/operators/${op.id}`}
+                                  onClick={() => setOpenMenuId(null)}
+                                  className="block w-full rounded-lg px-3 py-1.5 text-xs font-semibold text-[#133A28] hover:bg-slate-50"
+                                >
+                                  View Details
+                                </Link>
+                                {op.status !== 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStatusChange(op, 'APPROVED')}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                                  >
+                                    ✓ Approve
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => handleStatusChange(op, 'UNDER_REVIEW')}
@@ -367,12 +338,19 @@ export function OperatorRequests() {
                                 >
                                   Mark Under Review
                                 </button>
-                                <Link
-                                  to={`/admin/operators/${op.id}`}
-                                  className="block rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                                >
-                                  Open Operator Profile
-                                </Link>
+                                {op.status !== 'REJECTED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setRejectTarget(op);
+                                      setRejectReason('');
+                                    }}
+                                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+                                  >
+                                    ✕ Reject
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -386,69 +364,6 @@ export function OperatorRequests() {
           </table>
         </div>
       </div>
-
-      {/* Bottom Split Panel: Request Details & Uploaded Documents */}
-      {selected && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-2">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">Request Details</h2>
-              <StatusBadge status={selected.status} />
-            </div>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-base font-bold text-[#133A28]">
-                {initials(selected.name)}
-              </div>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <h3 className="text-lg font-bold text-slate-900">{selected.name}</h3>
-                <p className="text-sm text-slate-500">
-                  {selected.description || `Registered fleet operator based in ${selected.city}, ${selected.country || 'Belgium'}.`}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-slate-600">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPinIcon className="h-3.5 w-3.5 text-[#133A28]" />
-                    {selected.city}, {selected.country || 'Belgium'}
-                  </span>
-                  {selected.phone && <span>{selected.phone}</span>}
-                  {selected.email && <span>{selected.email}</span>}
-                  {selected.website && <span>{selected.website}</span>}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-            <div>
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Uploaded Documents</h2>
-              {selectedDocs.length === 0 ? (
-                <p className="text-xs text-slate-500">No company documents uploaded yet.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {selectedDocs.slice(0, 3).map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center"
-                    >
-                      <div className="mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#133A28] shadow-xs">
-                        <FileTextIcon className="h-5 w-5" />
-                      </div>
-                      <p className="truncate text-[11px] font-medium text-slate-700">{doc.type}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Link
-                to={`/admin/operators/${selected.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#133A28] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0f2f20]"
-              >
-                View All Documents →
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Reject Reason Modal */}
       {rejectTarget && (

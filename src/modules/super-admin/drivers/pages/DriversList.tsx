@@ -464,9 +464,9 @@ export function DriversList() {
                             type="button"
                             aria-label={`Actions for ${row.driver.name}`}
                             onClick={() => setOpenMenuId(openMenuId === row.driver.id ? null : row.driver.id)}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                           >
-                            ⋯
+                            ⋮
                           </button>
                           {openMenuId === row.driver.id && (
                             <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">

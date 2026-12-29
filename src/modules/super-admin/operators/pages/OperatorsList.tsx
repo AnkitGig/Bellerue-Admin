@@ -474,9 +474,9 @@ export function OperatorsList() {
                           type="button"
                           aria-label={`Actions for ${op.name}`}
                           onClick={() => setOpenMenuId((cur) => (cur === op.id ? null : op.id))}
-                          className="inline-flex h-7 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                         >
-                          •••
+                          ⋮
                         </button>
                         {openMenuId === op.id && (
                           <div className="absolute right-4 top-11 z-20 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
