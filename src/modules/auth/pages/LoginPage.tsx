@@ -196,6 +196,13 @@ export function LoginPage() {
               >
                 {t('auth.signIn')}
               </button>
+
+              <p className="pt-1 text-center text-xs text-slate-600">
+                New operator?{' '}
+                <Link to="/register" className="font-semibold text-[#133A28] underline">
+                  Register your operator account
+                </Link>
+              </p>
             </div>
 
             <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
