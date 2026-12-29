@@ -19,6 +19,8 @@ export const endpoints = {
     vehicles: '/admin/vehicles',
     vehicleById: (id: string) => `/admin/vehicles/${id}`,
     vehicleStatus: (id: string) => `/admin/vehicles/${id}/status`,
+    vehicleCategories: '/admin/vehicle-categories',
+    vehicleCategoryById: (id: string) => `/admin/vehicle-categories/${id}`,
     documentStatus: (id: string) => `/admin/documents/${id}/status`,
   },
   operator: {
@@ -41,6 +43,7 @@ export const endpoints = {
   },
   operators: '/operators',
   vehicles: '/vehicles',
+  vehicleCategories: '/vehicle-categories',
   driverRequests: '/driver-requests',
   assignments: '/assignments',
 } as const;

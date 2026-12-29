@@ -32,6 +32,7 @@ import { AdminSettings } from '../../modules/super-admin/settings/pages/AdminSet
 import { OperatorNotifications } from '../../modules/operator/notifications/pages/OperatorNotifications';
 import { OperatorSettings } from '../../modules/operator/settings/pages/OperatorSettings';
 import { VehicleDetails } from '../../modules/super-admin/vehicles/pages/VehicleDetails';
+import { VehicleCategoriesList } from '../../modules/super-admin/vehicle-categories/pages/VehicleCategoriesList';
 import { ForgotPasswordPage } from '../../modules/auth/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '../../modules/auth/pages/ResetPasswordPage';
 import { RequestDetails } from '../../modules/operator/driver-requests/pages/RequestDetails';
@@ -57,6 +58,7 @@ export const router = createBrowserRouter([
     { path: '/admin/trips/:id', element: <TripDetails /> },
     { path: '/admin/revenue/:id', element: <OperatorRevenue /> },
     { path: paths.admin.vehicles, element: <VehiclesList /> },
+    { path: paths.admin.vehicleCategories, element: <VehicleCategoriesList /> },
   ] },
   { element: <ProtectedRoute role="OPERATOR" />, children: [
     { path: paths.operator.dashboard, element: <OperatorDashboard /> },

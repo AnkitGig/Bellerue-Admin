@@ -43,14 +43,10 @@ export function Sidebar({
   const audience = useAuth((s) => s.user?.operatorId) ?? 'admin';
   const unread = useNotifications((s) => s.notes.filter((n) => n.to === audience && !n.read).length);
   const showBadge = useUi((s) => s.showBadge);
-  const operators = useData((s) => s.operators);
-  const vehicles = useData((s) => s.vehicles);
   const memberships = useData((s) => s.memberships);
   const { t } = useTranslation();
   const location = useLocation();
 
-  const pendingOperators = operators.filter((o) => o.status === 'PENDING' || o.status === 'UNDER_REVIEW').length;
-  const pendingVehicles = vehicles.filter((v) => v.status === 'PENDING' || v.status === 'UNDER_REVIEW').length;
   const pendingDriverReqs = memberships.filter((m) => m.operatorId === audience && m.status === 'PENDING').length;
 
   const adminItems: NavItem[] = [
@@ -60,14 +56,17 @@ export function Sidebar({
       to: paths.admin.operatorRequests,
       label: 'Operator Requests',
       icon: <ClockIcon className="h-4 w-4" />,
-      badge: pendingOperators,
     },
     { to: paths.admin.vehicles, label: t('nav.vehicles'), icon: <CarIcon className="h-4 w-4" />, matchExact: true },
     {
       to: `${paths.admin.vehicles}?status=PENDING`,
       label: 'Vehicle Verification',
       icon: <CheckCircleIcon className="h-4 w-4" />,
-      badge: pendingVehicles,
+    },
+    {
+      to: paths.admin.vehicleCategories,
+      label: 'Vehicle Categories',
+      icon: <CarIcon className="h-4 w-4" />,
     },
     { to: paths.admin.drivers, label: t('nav.drivers'), icon: <UsersIcon className="h-4 w-4" /> },
     { to: paths.admin.trips, label: t('nav.trips'), icon: <MapPinIcon className="h-4 w-4" /> },
