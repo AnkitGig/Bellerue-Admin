@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { paths } from '../../../../app/router/paths';
@@ -10,10 +10,11 @@ import {
   SearchIcon,
   UsersIcon,
 } from '../../../../components/common/Icons';
-import { useData } from '../../../../store';
 import type { Status } from '../../../../types/common.types';
 import { eur } from '../../../../utils/currency';
 import { beDate } from '../../../../utils/date';
+import { operatorService, type ApiOperator } from '../../operators/services/operatorService';
+import { driverService, type ApiDriver } from '../services/driverService';
 
 const AVATAR_BG = ['bg-[#133A28]', 'bg-[#2563EB]', 'bg-[#0F766E]', 'bg-[#E14D3D]', 'bg-amber-600'];
 
@@ -43,7 +44,10 @@ function MiniBars({ color }: { color: 'emerald' | 'amber' | 'violet' }) {
 }
 
 export function DriversList() {
-  const { drivers, memberships, operators, trips, documents } = useData();
+  const [apiDrivers, setApiDrivers] = useState<ApiDriver[]>([]);
+  const [operators, setOperators] = useState<ApiOperator[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [operatorFilter, setOperatorFilter] = useState('ALL');
@@ -53,21 +57,42 @@ export function DriversList() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '' });
 
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError('');
+    Promise.all([
+      driverService.getDrivers({ page: 1, limit: 100 }),
+      operatorService.getOperators({ page: 1, limit: 100 }).catch(() => ({ data: [] as ApiOperator[] })),
+    ])
+      .then(([drvRes, opRes]) => {
+        if (!active) return;
+        setApiDrivers(Array.isArray(drvRes.data) ? drvRes.data : []);
+        setOperators(Array.isArray(opRes.data) ? opRes.data : []);
+      })
+      .catch(() => {
+        if (active) setLoadError('Failed to load drivers from server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const enriched = useMemo(() => {
-    return drivers.map((driver) => {
-      const driverMemberships = memberships.filter((m) => m.driverId === driver.id);
-      const driverOperators = driverMemberships
-        .map((m) => operators.find((o) => o.id === m.operatorId))
-        .filter((o): o is NonNullable<typeof o> => Boolean(o));
+    return apiDrivers.map((d) => {
+      const driverMemberships = d.memberships ?? [];
+      const driverOperators = driverMemberships.map((m) => m.operator);
+      const completedTrips = d.trips ?? [];
+      const totalEarnings = completedTrips.reduce((sum, t) => sum + Number(t.driverEarning || 0), 0);
+      const driverDocs = d.documents ?? [];
 
-      const completedTrips = trips.filter((t) => t.driverId === driver.id && t.status === 'COMPLETED');
-      const totalEarnings = completedTrips.reduce((sum, t) => sum + t.driverEarning, 0);
-
-      const driverDocs = documents.filter((d) => d.driverId === driver.id);
       const verification: 'Verified' | 'Under Review' | 'Pending' =
-        driverDocs.some((d) => d.status === 'PENDING' || d.status === 'UNDER_REVIEW')
+        driverDocs.some((doc) => doc.status === 'PENDING' || doc.status === 'UNDER_REVIEW')
           ? 'Under Review'
-          : driverDocs.length > 0 && driverDocs.every((d) => d.status === 'APPROVED')
+          : driverDocs.length > 0 && driverDocs.every((doc) => doc.status === 'APPROVED')
             ? 'Verified'
             : driverMemberships.some((m) => m.status === 'APPROVED')
               ? 'Verified'
@@ -79,30 +104,38 @@ export function DriversList() {
           ? 'SUSPENDED'
           : 'PENDING';
 
-      const joinedOn =
-        driverMemberships.find((m) => m.applied)?.applied ?? '2025-01-12';
+      const joinedRaw = driverMemberships.find((m) => m.appliedAt)?.appliedAt ?? d.createdAt ?? new Date().toISOString();
+      const joinedOn = joinedRaw.slice(0, 10);
 
       return {
-        driver,
+        driver: {
+          id: d.id,
+          name: d.user.name,
+          email: d.user.email,
+          phone: d.user.phone || '—',
+        },
         driverMemberships,
         driverOperators,
-        totalTrips: completedTrips.length,
+        totalTrips: completedTrips.length || d._count?.trips || 0,
         totalEarnings,
         verification,
         overallStatus,
         joinedOn,
       };
     });
-  }, [drivers, memberships, operators, trips, documents]);
+  }, [apiDrivers]);
 
   const stats = useMemo(
     () => ({
       total: enriched.length,
       active: enriched.filter((x) => x.overallStatus === 'APPROVED').length,
-      pendingRequests: memberships.filter((m) => m.status === 'PENDING').length,
+      pendingRequests: apiDrivers.reduce(
+        (sum, d) => sum + (d.memberships ?? []).filter((m) => m.status === 'PENDING').length,
+        0
+      ),
       multiOperator: enriched.filter((x) => x.driverOperators.length > 1).length,
     }),
-    [enriched, memberships]
+    [enriched, apiDrivers]
   );
 
   const filtered = useMemo(() => {
@@ -331,7 +364,19 @@ export function DriversList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-slate-500">
+                    Loading drivers...
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-rose-600">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="px-4 py-10 text-center text-sm text-slate-500">
                     No drivers match the current filters.
